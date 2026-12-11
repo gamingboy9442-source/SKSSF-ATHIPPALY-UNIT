@@ -25,7 +25,7 @@ const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_A
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
 const UPSTASH_KEY = process.env.UPSTASH_DB_KEY || 'skssf_athippaly_kuri_db_v1';
 
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOGIN_LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MB
@@ -127,6 +127,65 @@ function sha256Hex(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
 
+function base64UrlEncode(str) {
+  return Buffer.from(str, 'utf8')
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+function base64UrlDecode(b64u) {
+  const b64 = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+  return Buffer.from(b64 + pad, 'base64').toString('utf8');
+}
+
+function getSessionSigningSecret() {
+  const explicit = (process.env.SESSION_SECRET || '').trim();
+  if (explicit) return explicit;
+  const adminUser = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase() || 'admin';
+  const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
+  const storeScope = UPSTASH_TOKEN || UPSTASH_URL || 'local-or-tmp';
+  return sha256Hex('SKSSF-KURI-HMAC-V2|' + adminUser + '|' + adminPass + '|' + storeScope);
+}
+
+function signTokenPayload(data) {
+  const encoded = base64UrlEncode(JSON.stringify(data));
+  const sig = crypto
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(encoded)
+    .digest('hex');
+  return encoded + '.' + sig;
+}
+
+function verifySignedToken(token) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const expectedHex = crypto
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(parts[0])
+    .digest('hex');
+  try {
+    const actual = Buffer.from(parts[1], 'hex');
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (actual.length === 0 || actual.length !== expected.length) return null;
+    if (!crypto.timingSafeEqual(actual, expected)) return null;
+    const decoded = JSON.parse(base64UrlDecode(parts[0]));
+    if (!decoded || !decoded.u || !decoded.exp || Number(decoded.exp) <= Date.now()) {
+      return null;
+    }
+    return decoded;
+  } catch (e) {
+    return null;
+  }
+}
+
+function getPersistenceMode() {
+  if (UPSTASH_URL && UPSTASH_TOKEN) return 'upstash-redis';
+  return IS_SERVERLESS ? 'tmp-json' : 'json-file';
+}
+
 function buildInitialDb() {
   const username = (process.env.ADMIN_USERNAME || 'admin').trim() || 'admin';
   const password = process.env.ADMIN_PASSWORD || 'admin123';
@@ -166,6 +225,8 @@ function buildInitialDb() {
       contactAddress: 'Athippaly, Kerala',
       showPublicMemberStatus: true
     },
+    revokedTokens: [],
+    tokenRevokedBefore: 0,
     auditLogs: []
   };
 }
@@ -177,6 +238,8 @@ function normalizeDb(raw) {
   if (!Array.isArray(db.payments)) db.payments = [];
   if (!Array.isArray(db.drawHistory)) db.drawHistory = [];
   if (!Array.isArray(db.sessions)) db.sessions = [];
+  if (!Array.isArray(db.revokedTokens)) db.revokedTokens = [];
+  if (typeof db.tokenRevokedBefore !== 'number') db.tokenRevokedBefore = 0;
   if (!Array.isArray(db.admins) || db.admins.length === 0) db.admins = fallback.admins;
   if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
   db.settings = Object.assign({}, fallback.settings, db.settings || {});
@@ -361,6 +424,27 @@ function requireAuth(db, payload) {
     throw createApiError('Unauthorized: please sign in again.', 401);
   }
   const now = Date.now();
+  db.revokedTokens = (db.revokedTokens || []).filter(function (r) { return r && r.exp > now; });
+
+  const signed = verifySignedToken(token);
+  if (signed) {
+    if (db.tokenRevokedBefore && Number(signed.iat || 0) < Number(db.tokenRevokedBefore)) {
+      throw createApiError('Session expired. Please sign in again.', 401);
+    }
+    const jtiHash = sha256Hex(signed.jti || token);
+    if (db.revokedTokens.some(function (r) { return r.jtiHash === jtiHash; })) {
+      throw createApiError('Session expired. Please sign in again.', 401);
+    }
+    const signedAdmin = db.admins.find(function (a) {
+      return a.username.toLowerCase() === String(signed.u).toLowerCase() && a.active;
+    });
+    if (!signedAdmin) {
+      throw createApiError('Admin account not found.', 401);
+    }
+    return { username: signedAdmin.username, displayName: signedAdmin.displayName, role: signedAdmin.role };
+  }
+
+  // Fallback for legacy stateful session tokens
   const tokenHash = sha256Hex(token);
   db.sessions = db.sessions.filter(function (s) { return s && s.expiresAt > now; });
 
@@ -404,7 +488,8 @@ async function dispatchAction(action, payload, clientIp) {
   if (action === 'ping') {
     return {
       service: 'SKSSF Athippaly Unit - Node.js API',
-      persistence: (UPSTASH_URL && UPSTASH_TOKEN) ? 'upstash-redis' : (IS_SERVERLESS ? 'tmp-json' : 'json-file'),
+      persistence: getPersistenceMode(),
+      isServerless: IS_SERVERLESS,
       timestamp: new Date().toISOString()
     };
   }
@@ -491,13 +576,13 @@ async function dispatchAction(action, payload, clientIp) {
       }
 
       clearFailedLogins(clientIp);
-      const rawToken = crypto.randomBytes(32).toString('hex');
       const now = Date.now();
-      db.sessions = db.sessions.filter(function (s) { return s && s.expiresAt > now; });
-      db.sessions.push({
-        tokenHash: sha256Hex(rawToken),
-        username: admin.username,
-        expiresAt: now + SESSION_TTL_MS
+      const rawToken = signTokenPayload({
+        u: admin.username,
+        r: admin.role,
+        iat: now,
+        exp: now + SESSION_TTL_MS,
+        jti: crypto.randomBytes(12).toString('hex')
       });
 
       const adminInfo = { username: admin.username, displayName: admin.displayName, role: admin.role };
@@ -510,11 +595,22 @@ async function dispatchAction(action, payload, clientIp) {
     if (action === 'logout') {
       const token = String(p.token || '').trim();
       if (token) {
-        const tokenHash = sha256Hex(token);
-        const match = db.sessions.find(function (s) { return s.tokenHash === tokenHash; });
-        db.sessions = db.sessions.filter(function (s) { return s.tokenHash !== tokenHash; });
-        if (match) {
-          addAudit(db, match.username, 'LOGOUT', 'AUTH', match.username, 'Admin logged out');
+        const now = Date.now();
+        db.revokedTokens = (db.revokedTokens || []).filter(function (r) { return r && r.exp > now; });
+        const signed = verifySignedToken(token);
+        if (signed) {
+          db.revokedTokens.push({
+            jtiHash: sha256Hex(signed.jti || token),
+            exp: Number(signed.exp || (now + SESSION_TTL_MS))
+          });
+          addAudit(db, signed.u, 'LOGOUT', 'AUTH', signed.u, 'Admin logged out');
+        } else {
+          const tokenHash = sha256Hex(token);
+          const match = db.sessions.find(function (s) { return s.tokenHash === tokenHash; });
+          db.sessions = db.sessions.filter(function (s) { return s.tokenHash !== tokenHash; });
+          if (match) {
+            addAudit(db, match.username, 'LOGOUT', 'AUTH', match.username, 'Admin logged out');
+          }
         }
         await saveDb(db);
       }
@@ -553,6 +649,10 @@ async function dispatchAction(action, payload, clientIp) {
       const completedDraws = db.drawHistory.filter(function (d) { return d.status === 'COMPLETED'; });
       return {
         admin: admin,
+        serverMeta: {
+          persistence: getPersistenceMode(),
+          isServerless: IS_SERVERLESS
+        },
         settings: db.settings,
         selectedMonth: selectedMonth,
         kpis: {
@@ -868,9 +968,18 @@ async function dispatchAction(action, payload, clientIp) {
       const nextCreds = hashPassword(next);
       dbAdmin.passwordSalt = nextCreds.salt;
       dbAdmin.passwordHash = nextCreds.hash;
+      const changeTs = Date.now();
+      db.tokenRevokedBefore = changeTs;
       addAudit(db, admin.username, 'PASSWORD_CHANGED', 'AUTH', admin.username, 'Admin changed password');
       await saveDb(db);
-      return { updated: true };
+      const refreshedToken = signTokenPayload({
+        u: dbAdmin.username,
+        r: dbAdmin.role,
+        iat: changeTs + 1,
+        exp: changeTs + 1 + SESSION_TTL_MS,
+        jti: crypto.randomBytes(12).toString('hex')
+      });
+      return { updated: true, token: refreshedToken };
     }
 
     throw createApiError('Unsupported action: ' + action, 404);
@@ -927,7 +1036,9 @@ function sendJson(res, statusCode, obj) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': body.length,
-    'Cache-Control': 'no-store',
+    'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+    'Pragma': 'no-cache',
+    'Expires': '0',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'strict-origin-when-cross-origin'

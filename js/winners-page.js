@@ -10,6 +10,8 @@
 
   let allWinners = [];
   let cachedPayload = null;
+  let lastWinnersSignature = '';
+  let isLoadingWinners = false;
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
@@ -26,14 +28,27 @@
       if (cachedPayload) {
         renderPageData(cachedPayload);
       } else {
-        loadWinners();
+        loadWinners(false);
       }
     });
 
-    loadWinners();
+    if (typeof window.SKApi.subscribeDataSync === 'function') {
+      window.SKApi.subscribeDataSync(function () { loadWinners(true); });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) loadWinners(true);
+    });
+    window.addEventListener('focus', function () { loadWinners(true); });
+    window.addEventListener('pageshow', function () { loadWinners(true); });
+    setInterval(function () {
+      if (!document.hidden) loadWinners(true);
+    }, 10000);
+
+    loadWinners(false);
   });
 
-  async function loadWinners() {
+  async function loadWinners(silent) {
+    if (isLoadingWinners) return;
     const setupBanner = document.getElementById('setupBannerArea');
     if (!window.SKApi.isConfigured()) {
       renderSetupNotice(setupBanner);
@@ -44,15 +59,24 @@
       return;
     }
 
+    isLoadingWinners = true;
     try {
       const data = await window.SKApi.getPublicWinners();
-      cachedPayload = data;
+      const sig = JSON.stringify(data);
       if (setupBanner) setupBanner.innerHTML = '';
-      renderPageData(data);
+      if (!silent || sig !== lastWinnersSignature) {
+        cachedPayload = data;
+        lastWinnersSignature = sig;
+        renderPageData(data);
+      }
     } catch (err) {
-      showToast(err.message || t('load_failed'), 'error');
-      document.getElementById('latestWinnerBanner').innerHTML =
-        '<div class="alert alert-danger" style="margin:0;">' + escapeHtml(err.message) + '</div>';
+      if (!silent) {
+        showToast(err.message || t('load_failed'), 'error');
+        document.getElementById('latestWinnerBanner').innerHTML =
+          '<div class="alert alert-danger" style="margin:0;">' + escapeHtml(err.message) + '</div>';
+      }
+    } finally {
+      isLoadingWinners = false;
     }
   }
 

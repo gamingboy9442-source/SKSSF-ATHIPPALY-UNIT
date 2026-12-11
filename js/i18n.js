@@ -353,7 +353,9 @@
       confirm_title: 'Confirmation',
       confirm_msg: 'Do you want to continue?',
       confirm_ok: 'Confirm',
-      confirm_reason_err: 'A reason with at least 5 characters is required.'
+      confirm_reason_err: 'A reason with at least 5 characters is required.',
+      storage_warn_title: 'Temporary Serverless Storage Active (Vercel tmp-json)',
+      storage_warn_desc: 'Changes saved on Vercel without a connected database may not appear on other devices or survive serverless restarts. Connect free Upstash Redis (UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN) in Vercel Settings -> Environment Variables so every admin update auto-syncs permanently everywhere.'
     },
 
     ml: {
@@ -699,7 +701,9 @@
       confirm_title: 'സ്ഥിരീകരണം',
       confirm_msg: 'തുടരണോ?',
       confirm_ok: 'സ്ഥിരീകരിക്കുക',
-      confirm_reason_err: 'കുറഞ്ഞത് 5 അക്ഷരങ്ങളുള്ള കാരണം നിർബന്ധമാണ്.'
+      confirm_reason_err: 'കുറഞ്ഞത് 5 അക്ഷരങ്ങളുള്ള കാരണം നിർബന്ധമാണ്.',
+      storage_warn_title: 'താൽക്കാലിക സെർവർ സ്റ്റോറേജ് (Vercel tmp-json)',
+      storage_warn_desc: 'സ്ഥിരമായ ഡാറ്റാബേസ് ബന്ധിപ്പിക്കാത്തതിനാൽ നിങ്ങൾ വരുത്തുന്ന മാറ്റങ്ങൾ മറ്റ് ഉപകരണങ്ങളിൽ ദൃശ്യമാകാനോ ദീർഘകാലം നിലനിൽക്കാനോ സാധ്യതയില്ല. സ്ഥിരമായ ഡാറ്റാ സിങ്കിനായി Vercel-ൽ സൗജന്യ Upstash Redis (UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN) ബന്ധിപ്പിക്കുക.'
     },
 
     ta: {
@@ -1045,7 +1049,9 @@
       confirm_title: 'உறுதிப்படுத்தல்',
       confirm_msg: 'தொடர விரும்புகிறீர்களா?',
       confirm_ok: 'உறுதிப்படுத்து',
-      confirm_reason_err: 'குறைந்தது 5 எழுத்துகள் கொண்ட காரணம் அவசியம்.'
+      confirm_reason_err: 'குறைந்தது 5 எழுத்துகள் கொண்ட காரணம் அவசியம்.',
+      storage_warn_title: 'தற்காலிக சர்வர்லெஸ் சேமிப்பு (Vercel tmp-json)',
+      storage_warn_desc: 'நிரந்தர தரவுத்தளம் இணைக்கப்படாததால் மாற்றங்கள் பிற சாதனங்களில் நிலைத்திருக்காது. எல்லா மாற்றங்களும் உடனுக்குடன் நிரந்தரமாக சேமிக்க Vercel Settings-ல் இலவச Upstash Redis (UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN) இணைக்கவும்.'
     }
   };
 

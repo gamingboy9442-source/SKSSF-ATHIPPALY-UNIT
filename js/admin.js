@@ -31,8 +31,23 @@
     drawHistory: [],
     auditLogs: [],
     currentReport: null,
+    serverMeta: null,
     isDrawing: false
   };
+  let lastDashboardSig = '';
+  let isDashboardSyncing = false;
+
+  function shouldPauseAdminSync() {
+    if (state.isDrawing) return true;
+    if (document.querySelector('.modal-backdrop:not(.hidden)')) return true;
+    const activeEl = document.activeElement;
+    if (activeEl && /^(INPUT|TEXTAREA|SELECT)$/i.test(activeEl.tagName)) {
+      if (activeEl.closest && activeEl.closest('#settingsForm, #changePasswordForm, #manualWinnerForm')) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
@@ -45,6 +60,7 @@
       }
       if (state.admin && state.kpis) {
         renderAdminHeader();
+        renderStorageWarningBanner();
         populateMonthSelectors();
         renderDashboardOverview();
         renderMembersTable();
@@ -56,6 +72,35 @@
         }
       }
     });
+
+    if (typeof window.SKApi.subscribeDataSync === 'function') {
+      window.SKApi.subscribeDataSync(function () {
+        if (state.admin && !shouldPauseAdminSync()) {
+          loadDashboard(state.selectedMonth, true);
+        }
+      });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && state.admin && !shouldPauseAdminSync()) {
+        loadDashboard(state.selectedMonth, true);
+      }
+    });
+    window.addEventListener('focus', function () {
+      if (state.admin && !shouldPauseAdminSync()) {
+        loadDashboard(state.selectedMonth, true);
+      }
+    });
+    window.addEventListener('pageshow', function () {
+      if (state.admin && !shouldPauseAdminSync()) {
+        loadDashboard(state.selectedMonth, true);
+      }
+    });
+    setInterval(function () {
+      if (!document.hidden && state.admin && !shouldPauseAdminSync()) {
+        loadDashboard(state.selectedMonth, true);
+      }
+    }, 20000);
+
     bootstrapAdmin();
   });
 
@@ -202,8 +247,19 @@
       await loadDashboard();
       showAdminWorkspace();
     } catch (err) {
-      window.SKApi.clearSession();
-      showLoginScreen();
+      if (err && err.code === 401) {
+        window.SKApi.clearSession();
+        showLoginScreen();
+      } else {
+        const savedAdmin = window.SKApi.getSavedAdmin();
+        if (savedAdmin && window.SKApi.getToken()) {
+          state.admin = savedAdmin;
+          renderAdminHeader();
+          showAdminWorkspace();
+        } else {
+          showLoginScreen();
+        }
+      }
     }
   }
 
@@ -258,16 +314,49 @@
     showToast(t('logout_done'), 'info');
   }
 
-  async function loadDashboard(monthOverride) {
+  function renderStorageWarningBanner() {
+    const el = document.getElementById('storageWarningBanner');
+    if (!el) return;
+    if (state.serverMeta && state.serverMeta.isServerless && state.serverMeta.persistence === 'tmp-json') {
+      el.classList.remove('hidden');
+      el.innerHTML =
+        '<div class="alert alert-warning" style="margin-bottom:14px;">' +
+          '<div>' +
+            '<strong>' + escapeHtml(t('storage_warn_title')) + '</strong><br>' +
+            '<span style="font-size:13px;">' + escapeHtml(t('storage_warn_desc')) + '</span>' +
+          '</div>' +
+        '</div>';
+    } else {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+    }
+  }
+
+  async function loadDashboard(monthOverride, silent) {
+    if (silent && isDashboardSyncing) return;
     const requestedMonth = monthOverride || state.selectedMonth || undefined;
+    isDashboardSyncing = true;
     try {
       const data = await window.SKApi.getAdminDashboard(requestedMonth);
+      const sig = JSON.stringify({
+        kpis: data.kpis,
+        settings: data.settings,
+        members: data.members,
+        monthPayments: data.monthPayments,
+        drawHistory: data.drawHistory,
+        selectedMonth: data.selectedMonth
+      });
+      if (silent && sig === lastDashboardSig) {
+        return;
+      }
+      lastDashboardSig = sig;
       state.admin = data.admin;
+      state.serverMeta = data.serverMeta || null;
       state.settings = data.settings;
       state.kpis = data.kpis;
       state.members = data.members || [];
       state.selectedMonth = data.selectedMonth || data.settings.currentMonth || 1;
-      if (!monthOverride) {
+      if (!monthOverride && !silent) {
         state.drawMonth = state.settings.currentMonth || 1;
         state.reportMonth = state.settings.currentMonth || 1;
       }
@@ -276,23 +365,29 @@
       state.auditLogs = data.auditLogs || [];
 
       renderAdminHeader();
+      renderStorageWarningBanner();
       populateMonthSelectors();
       renderDashboardOverview();
       renderMembersTable();
       renderPaymentsView();
       await loadDrawMonthData();
-      renderSettingsAndLogs();
+      if (!silent || !shouldPauseAdminSync()) {
+        renderSettingsAndLogs();
+      }
       if (!document.getElementById('tab-reports').classList.contains('hidden')) {
         await loadReport(state.reportMonth);
       }
     } catch (err) {
-      if (err.code === 401) {
+      if (err && err.code === 401) {
+        state.admin = null;
         showLoginScreen();
-        showToast(err.message, 'error');
-      } else {
+        if (!silent) showToast(err.message, 'error');
+      } else if (!silent) {
         showToast(err.message || t('load_failed'), 'error');
       }
-      throw err;
+      if (!silent) throw err;
+    } finally {
+      isDashboardSyncing = false;
     }
   }
 

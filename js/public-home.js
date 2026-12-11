@@ -9,24 +9,40 @@
   const { t, localizeMonthLabel, localizeKuriTitle, localizeContactValue } = window.SKI18n;
 
   let cachedData = null;
+  let lastDataSignature = '';
+  let isLoading = false;
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
     const refreshBtn = document.getElementById('refreshPublicBtn');
     if (refreshBtn) {
-      refreshBtn.addEventListener('click', loadPublicHome);
+      refreshBtn.addEventListener('click', function () { loadPublicHome(false); });
     }
     window.addEventListener('skssf:langchange', function () {
       if (cachedData) {
         renderAll(cachedData);
       } else {
-        loadPublicHome();
+        loadPublicHome(false);
       }
     });
-    loadPublicHome();
+
+    if (typeof window.SKApi.subscribeDataSync === 'function') {
+      window.SKApi.subscribeDataSync(function () { loadPublicHome(true); });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) loadPublicHome(true);
+    });
+    window.addEventListener('focus', function () { loadPublicHome(true); });
+    window.addEventListener('pageshow', function () { loadPublicHome(true); });
+    setInterval(function () {
+      if (!document.hidden) loadPublicHome(true);
+    }, 10000);
+
+    loadPublicHome(false);
   });
 
-  async function loadPublicHome() {
+  async function loadPublicHome(silent) {
+    if (isLoading) return;
     const setupBanner = document.getElementById('setupBannerArea');
     if (!window.SKApi.isConfigured()) {
       renderSetupNotice(setupBanner);
@@ -34,18 +50,27 @@
       return;
     }
 
+    isLoading = true;
     try {
       const data = await window.SKApi.getPublicSummary();
-      cachedData = data;
+      const sig = JSON.stringify(data);
       if (setupBanner) setupBanner.innerHTML = '';
-      renderAll(data);
-    } catch (err) {
-      if (err.code === 'BACKEND_NOT_CONFIGURED') {
-        renderSetupNotice(setupBanner);
-      } else {
-        showToast(err.message || t('load_failed'), 'error');
+      if (!silent || sig !== lastDataSignature) {
+        cachedData = data;
+        lastDataSignature = sig;
+        renderAll(data);
       }
-      renderErrorState(err.message);
+    } catch (err) {
+      if (!silent) {
+        if (err.code === 'BACKEND_NOT_CONFIGURED') {
+          renderSetupNotice(setupBanner);
+        } else {
+          showToast(err.message || t('load_failed'), 'error');
+        }
+        renderErrorState(err.message);
+      }
+    } finally {
+      isLoading = false;
     }
   }
 

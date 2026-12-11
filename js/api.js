@@ -11,6 +11,17 @@
   const ADMIN_INFO_KEY = 'skssf_kuri_admin_info';
   const CUSTOM_URL_KEY = 'skssf_kuri_api_url_override';
   const LOCAL_DB_KEY = 'skssf_athippaly_kuri_db_v1';
+  const SYNC_KEY = 'skssf_kuri_last_sync';
+  const MUTATION_ACTIONS = new Set([
+    'addMember', 'updateMember', 'deleteMember', 'savePayment',
+    'runDraw', 'recordManualWinner', 'resetDraw', 'deleteDraw', 'updateSettings'
+  ]);
+  let syncChannel = null;
+  try {
+    if (typeof global.BroadcastChannel === 'function') {
+      syncChannel = new global.BroadcastChannel('skssf_kuri_sync');
+    }
+  } catch (e) { syncChannel = null; }
   let staticNoBackend = false;
 
   function getEndpointUrl() {
@@ -52,24 +63,75 @@
   }
 
   function getToken() {
-    try { return global.sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+    try {
+      const fromLocal = global.localStorage.getItem(TOKEN_KEY);
+      if (fromLocal) return fromLocal;
+      const legacy = global.sessionStorage.getItem(TOKEN_KEY);
+      if (legacy) {
+        try { global.localStorage.setItem(TOKEN_KEY, legacy); } catch (e) {}
+        return legacy;
+      }
+      return '';
+    } catch (e) {
+      try { return global.sessionStorage.getItem(TOKEN_KEY) || ''; } catch (err) { return ''; }
+    }
   }
 
   function getSavedAdmin() {
     try {
-      const raw = global.sessionStorage.getItem(ADMIN_INFO_KEY);
+      const raw = global.localStorage.getItem(ADMIN_INFO_KEY) || global.sessionStorage.getItem(ADMIN_INFO_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
   }
 
   function setSession(token, adminInfo) {
-    global.sessionStorage.setItem(TOKEN_KEY, token);
-    global.sessionStorage.setItem(ADMIN_INFO_KEY, JSON.stringify(adminInfo));
+    try {
+      global.localStorage.setItem(TOKEN_KEY, token);
+      global.localStorage.setItem(ADMIN_INFO_KEY, JSON.stringify(adminInfo));
+    } catch (e) { /* fallback below */ }
+    try {
+      global.sessionStorage.setItem(TOKEN_KEY, token);
+      global.sessionStorage.setItem(ADMIN_INFO_KEY, JSON.stringify(adminInfo));
+    } catch (e) { /* ignore */ }
   }
 
   function clearSession() {
-    global.sessionStorage.removeItem(TOKEN_KEY);
-    global.sessionStorage.removeItem(ADMIN_INFO_KEY);
+    try {
+      global.localStorage.removeItem(TOKEN_KEY);
+      global.localStorage.removeItem(ADMIN_INFO_KEY);
+    } catch (e) {}
+    try {
+      global.sessionStorage.removeItem(TOKEN_KEY);
+      global.sessionStorage.removeItem(ADMIN_INFO_KEY);
+    } catch (e) {}
+  }
+
+  function emitDataSync(reason) {
+    const stamp = String(Date.now()) + ':' + String(reason || 'update');
+    try { global.localStorage.setItem(SYNC_KEY, stamp); } catch (e) {}
+    if (syncChannel) {
+      try { syncChannel.postMessage({ type: 'sync', reason: reason || 'update', ts: Date.now() }); } catch (e) {}
+    }
+  }
+
+  function subscribeDataSync(handler) {
+    if (typeof handler !== 'function') return function () {};
+    const onStorage = function (e) {
+      if (!e || !e.key || e.key === SYNC_KEY || e.key === LOCAL_DB_KEY) {
+        handler();
+      }
+    };
+    const onChannel = function () {
+      handler();
+    };
+    global.addEventListener('storage', onStorage);
+    if (syncChannel) {
+      syncChannel.addEventListener('message', onChannel);
+    }
+    return function () {
+      global.removeEventListener('storage', onStorage);
+      if (syncChannel) syncChannel.removeEventListener('message', onChannel);
+    };
   }
 
   /* ==========================================================================
@@ -530,7 +592,17 @@
       if (existing) throw new Error('ഈ മാസത്തെ നറുക്കെടുപ്പ് ഇതിനകം രേഖപ്പെടുത്തിയിട്ടുണ്ട്.');
 
       const winner = db.members.find(function (x) { return x.memberId === winnerMemberId; });
-      if (!winner) throw new Error('തിരഞ്ഞെടുത്ത അംഗത്തെ കണ്ടെത്തിയില്ല.');
+      if (!winner) throw new Error('Selected member not found.');
+
+      const pastWinnerMap = {};
+      db.drawHistory.forEach(function (d) {
+        if (d.status === 'COMPLETED' && Number(d.monthNumber) !== m) {
+          pastWinnerMap[String(d.winnerMemberId || '').trim().toUpperCase()] = d;
+        }
+      });
+      if (pastWinnerMap[winnerMemberId]) {
+        throw new Error(winner.name + ' already won a previous draw and cannot participate again.');
+      }
 
       const ms = buildMonthStatsLocal(db, m);
       const drawRecord = {
@@ -642,7 +714,7 @@
     if (!baseUrl) return localDispatch(action, {});
     const sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
     const url = baseUrl + sep + 'action=' + encodeURIComponent(action) + '&_t=' + Date.now();
-    const response = await fetch(url, { method: 'GET', redirect: 'follow' });
+    const response = await fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' });
     if (baseUrl === '/api' && !isJsonContent(response)) {
       staticNoBackend = true;
       return localDispatch(action, {});
@@ -652,7 +724,11 @@
 
   async function requestPost(action, payload) {
     const baseUrl = getEndpointUrl();
-    if (!baseUrl) return localDispatch(action, payload);
+    if (!baseUrl) {
+      const localRes = localDispatch(action, payload);
+      if (MUTATION_ACTIONS.has(action)) emitDataSync(action);
+      return localRes;
+    }
     const body = Object.assign({}, payload || {}, { action: action });
     const token = getToken();
     if (token && !body.token) body.token = token;
@@ -660,15 +736,20 @@
     const isSameOriginApi = baseUrl === '/api';
     const response = await fetch(baseUrl, {
       method: 'POST',
+      cache: 'no-store',
       redirect: 'follow',
       headers: { 'Content-Type': isSameOriginApi ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
     });
     if (isSameOriginApi && !isJsonContent(response)) {
       staticNoBackend = true;
-      return localDispatch(action, payload);
+      const fallbackRes = localDispatch(action, payload);
+      if (MUTATION_ACTIONS.has(action)) emitDataSync(action);
+      return fallbackRes;
     }
-    return parseApiResponse(response);
+    const parsed = await parseApiResponse(response);
+    if (MUTATION_ACTIONS.has(action)) emitDataSync(action);
+    return parsed;
   }
 
   function isJsonContent(response) {
@@ -700,6 +781,7 @@
     getSavedAdmin: getSavedAdmin,
     setSession: setSession,
     clearSession: clearSession,
+    subscribeDataSync: subscribeDataSync,
 
     getPublicSummary: function () { return requestGet('getPublicSummary'); },
     getPublicWinners: function () { return requestGet('getPublicWinners'); },
@@ -733,8 +815,12 @@
     deleteDraw: function (drawId) { return requestPost('deleteDraw', { drawId: drawId }); },
     getMonthlyReport: function (monthNumber) { return requestPost('getMonthlyReport', { monthNumber: monthNumber }); },
     updateSettings: function (settings) { return requestPost('updateSettings', { settings: settings }); },
-    changePassword: function (currentPassword, newPassword) {
-      return requestPost('changePassword', { currentPassword: currentPassword, newPassword: newPassword });
+    changePassword: async function (currentPassword, newPassword) {
+      const res = await requestPost('changePassword', { currentPassword: currentPassword, newPassword: newPassword });
+      if (res && res.token) {
+        setSession(res.token, getSavedAdmin() || { username: 'admin', displayName: 'Admin', role: 'SUPER_ADMIN' });
+      }
+      return res;
     }
   };
 })(window);
