@@ -199,10 +199,10 @@
       const isLatest = w.drawId === latestId;
       const mLabel = localizeMonthLabel(w.monthLabel, w.monthNumber);
       return '<tr class="' + (isLatest ? 'row-highlight' : '') + '">' +
-        '<td><strong>' + escapeHtml(mLabel) + '</strong> ' + (isLatest ? '<span class="badge badge-paid" style="margin-left:6px;">' + escapeHtml(t('badge_new')) + '</span>' : '') + '</td>' +
-        '<td><strong>' + escapeHtml(w.winnerName) + '</strong></td>' +
-        '<td><span class="badge badge-blue">' + escapeHtml(w.winnerMemberId) + '</span></td>' +
-        '<td>' + escapeHtml(w.drawDateTime) + '</td>' +
+        '<td data-label="' + escapeHtml(t('col_month')) + '"><span><strong>' + escapeHtml(mLabel) + '</strong>' + (isLatest ? ' <span class="badge badge-paid" style="margin-left:6px;">' + escapeHtml(t('badge_new')) + '</span>' : '') + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_winner_name')) + '"><strong>' + escapeHtml(w.winnerName) + '</strong></td>' +
+        '<td data-label="' + escapeHtml(t('col_member_id')) + '"><span class="badge badge-blue">' + escapeHtml(w.winnerMemberId) + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_draw_date')) + '">' + escapeHtml(w.drawDateTime) + '</td>' +
       '</tr>';
     }).join('');
   }
@@ -224,17 +224,17 @@
         ? '<span class="badge badge-paid">' + escapeHtml(m.winner.winnerName) + ' (' + escapeHtml(m.winner.winnerMemberId) + ')</span>'
         : '<span class="badge badge-neutral">' + escapeHtml(t('not_drawn_yet')) + '</span>';
 
-      return '<tr class="' + (isCurrent ? 'row-highlight' : '') + '">' +
-        '<td><strong>' + escapeHtml(mLabel) + '</strong>' + (isCurrent ? ' <span class="badge badge-blue">' + escapeHtml(t('current_month_badge')) + '</span>' : '') + '</td>' +
-        '<td><span class="badge badge-paid">' + m.paidCount + ' ' + escapeHtml(t('badge_paid')) + '</span></td>' +
-        '<td><span class="badge badge-pending">' + m.pendingCount + ' ' + escapeHtml(t('badge_pending')) + '</span></td>' +
-        '<td style="min-width:160px;">' +
-          '<div style="display:flex;align-items:center;gap:8px;">' +
+      return '<tr class="mobile-month-row' + (isCurrent ? ' row-highlight' : '') + '">' +
+        '<td data-label="' + escapeHtml(t('col_month')) + '"><span><strong>' + escapeHtml(mLabel) + '</strong>' + (isCurrent ? ' <span class="badge badge-blue">' + escapeHtml(t('current_month_badge')) + '</span>' : '') + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_paid')) + '"><span class="badge badge-paid">' + m.paidCount + ' ' + escapeHtml(t('badge_paid')) + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_pending')) + '"><span class="badge badge-pending">' + m.pendingCount + ' ' + escapeHtml(t('badge_pending')) + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_progress')) + '" style="min-width:160px;">' +
+          '<div class="progress-cell-wrap">' +
             '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
             '<span style="font-size:12px;font-weight:700;">' + pct + '%</span>' +
           '</div>' +
         '</td>' +
-        '<td>' + drawCell + '</td>' +
+        '<td data-label="' + escapeHtml(t('col_draw_status')) + '">' + drawCell + '</td>' +
       '</tr>';
     }).join('');
   }

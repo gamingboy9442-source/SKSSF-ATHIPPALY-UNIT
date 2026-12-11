@@ -50,15 +50,28 @@
             <button type="button" class="lang-btn" data-set-lang="ml" title="Malayalam">മല</button>
             <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
           </div>
+          <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+            <span class="theme-icon" aria-hidden="true"></span>
+            <span class="theme-label">Dark</span>
+          </button>
         </div>
-
-        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
-          <span class="theme-icon" aria-hidden="true"></span>
-          <span class="theme-label">Dark</span>
-        </button>
 
         <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-subbar">
+      <div class="container mobile-subbar-inner">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" title="English">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="ml" title="Malayalam">മല</button>
+          <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
         </button>
       </div>
     </div>
@@ -67,17 +80,6 @@
       <a href="index.html" class="nav-link" data-i18n="nav_public_home">Public Home</a>
       <a href="winners.html" class="nav-link" data-i18n="nav_winners_list">Winners List</a>
       <a href="admin.html" class="nav-link nav-admin active" data-i18n="nav_admin_dash">Admin Dashboard</a>
-      <div class="mobile-utility-bar">
-        <div class="lang-switcher" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-set-lang="en">English</button>
-          <button type="button" class="lang-btn" data-set-lang="ml">മലയാളം</button>
-          <button type="button" class="lang-btn" data-set-lang="ta">தமிழ்</button>
-        </div>
-        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false">
-          <span class="theme-icon" aria-hidden="true"></span>
-          <span class="theme-label">Dark</span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -128,13 +130,13 @@
       <!-- ADMIN DASHBOARD WORKSPACE -->
       <section id="adminAppSection" class="hidden">
         <!-- Admin Top Context Bar -->
-        <div class="card no-print" style="margin-bottom:18px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-          <div>
+        <div class="card admin-context-bar no-print">
+          <div class="admin-context-info">
             <span class="badge badge-paid" data-i18n="auth_badge">Authenticated Admin</span>
-            <strong id="adminDisplayName" style="margin-left:8px;font-size:16px;">Admin</strong>
-            <span id="adminRoleLabel" style="font-size:12.5px;color:var(--text-muted);margin-left:6px;"></span>
+            <strong id="adminDisplayName" style="font-size:16px;">Admin</strong>
+            <span id="adminRoleLabel" style="font-size:12.5px;color:var(--text-muted);"></span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="admin-context-actions">
             <button type="button" id="adminRefreshBtn" class="btn btn-outline btn-sm" data-i18n="btn_refresh_data">Refresh Data</button>
             <button type="button" id="adminLogoutBtn" class="btn btn-danger btn-sm" data-i18n="btn_logout">Logout</button>
           </div>
@@ -210,12 +212,12 @@
 
           <div class="grid-2">
             <div class="card">
-              <div class="card-header">
+              <div class="card-header card-header-compact">
                 <h3 class="card-title" data-i18n="recent_draws_card">Recent Draws</h3>
                 <button type="button" class="btn btn-outline btn-sm" data-goto-tab="draw" data-i18n="btn_draw_page">Draw Page</button>
               </div>
               <div class="table-wrap">
-                <table>
+                <table class="responsive-table">
                   <thead>
                     <tr>
                       <th data-i18n="col_month">Month</th>
@@ -229,7 +231,7 @@
             </div>
 
             <div class="card">
-              <div class="card-header">
+              <div class="card-header card-header-compact">
                 <h3 class="card-title" data-i18n="recent_audit_card">Recent Activity (Audit Log)</h3>
                 <button type="button" class="btn btn-outline btn-sm" data-goto-tab="settings" data-i18n="btn_view_all">View All</button>
               </div>
@@ -241,12 +243,12 @@
         <!-- TAB 2: MEMBER MANAGEMENT -->
         <div id="tab-members" class="admin-tab-panel hidden">
           <div class="card">
-            <div class="card-header">
+            <div class="card-header card-header-toolbar">
               <div>
                 <h2 class="card-title" data-i18n="members_mgmt_title">Member Management</h2>
                 <span class="form-hint" id="membersCountText">Total members: 0</span>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="toolbar-actions">
                 <div class="search-box">
                   <span class="search-box-icon">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -259,7 +261,7 @@
             </div>
 
             <div class="table-wrap">
-              <table>
+              <table class="responsive-table">
                 <thead>
                   <tr>
                     <th data-i18n="col_member_id">Member ID</th>
@@ -278,12 +280,12 @@
         <!-- TAB 3: MONTHLY PAYMENT MANAGEMENT -->
         <div id="tab-payments" class="admin-tab-panel hidden">
           <div class="card" style="margin-bottom:18px;">
-            <div class="card-header">
+            <div class="card-header card-header-toolbar">
               <div>
                 <h2 class="card-title" data-i18n="payments_mgmt_title">Monthly Payment Management</h2>
                 <span class="form-hint" data-i18n="payments_mgmt_sub">Select a month and mark member payments as PAID or PENDING.</span>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <div class="toolbar-actions toolbar-actions-inline">
                 <select id="paymentMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
                 <button type="button" id="exportMonthPaymentsCsvBtn" class="btn btn-outline btn-sm" data-i18n="btn_export_csv">Export CSV</button>
               </div>
@@ -291,13 +293,13 @@
 
             <div id="paymentMonthPills" class="month-pills"></div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="payments-filter-bar">
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
                 <span class="badge badge-paid" id="paySummaryPaid">PAID: 0</span>
                 <span class="badge badge-pending" id="paySummaryPending">PENDING: 0</span>
                 <span class="badge badge-blue" id="paySummaryCollected">Collected: ₹0</span>
               </div>
-              <div class="search-box" style="max-width:300px;">
+              <div class="search-box">
                 <span class="search-box-icon">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 </span>
@@ -306,7 +308,7 @@
             </div>
 
             <div class="table-wrap">
-              <table>
+              <table class="responsive-table">
                 <thead>
                   <tr>
                     <th data-i18n="col_member_id">Member ID</th>
@@ -326,7 +328,7 @@
           <!-- Auto-generated PAID & PENDING lists -->
           <div class="grid-2" style="margin-bottom:18px;">
             <div class="card" style="border-top:4px solid var(--sk-green);">
-              <div class="card-header">
+              <div class="card-header card-header-compact">
                 <h3 class="card-title" style="color:var(--sk-green-dark);">
                   <span class="dot dot-green"></span>
                   <span data-i18n="paid_list_heading">PAID MEMBERS LIST</span>
@@ -337,7 +339,7 @@
             </div>
 
             <div class="card" style="border-top:4px solid var(--sk-red);">
-              <div class="card-header">
+              <div class="card-header card-header-compact">
                 <h3 class="card-title" style="color:var(--sk-red-dark);">
                   <span class="dot dot-red"></span>
                   <span data-i18n="pending_list_heading">PENDING MEMBERS LIST</span>
@@ -354,7 +356,7 @@
               <h3 class="card-title" data-i18n="month_pay_history_title">Monthly Payment History</h3>
             </div>
             <div class="table-wrap">
-              <table>
+              <table class="responsive-table">
                 <thead>
                   <tr>
                     <th data-i18n="col_member">Member</th>
@@ -374,12 +376,12 @@
         <!-- TAB 4: MONTHLY LUCKY DRAW -->
         <div id="tab-draw" class="admin-tab-panel hidden">
           <div class="card" style="margin-bottom:20px;">
-            <div class="card-header">
+            <div class="card-header card-header-toolbar">
               <div>
                 <h2 class="card-title" data-i18n="draw_mgmt_title">Monthly Lucky Draw</h2>
                 <span class="form-hint" data-i18n="draw_mgmt_sub">Server-side random selection. Winners are logged and cannot be silently altered.</span>
               </div>
-              <select id="drawMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
+              <select id="drawMonthSelect" class="form-control draw-month-select" style="width:auto;min-width:170px;"></select>
             </div>
 
             <div class="eligibility-banner">
@@ -454,7 +456,7 @@
               <h3 class="card-title" data-i18n="draw_history_title">Draw History &amp; Audit Status</h3>
             </div>
             <div class="table-wrap">
-              <table>
+              <table class="responsive-table">
                 <thead>
                   <tr>
                     <th data-i18n="col_month">Month</th>
@@ -475,12 +477,12 @@
         <!-- TAB 5: REPORTS -->
         <div id="tab-reports" class="admin-tab-panel hidden">
           <div class="card no-print" style="margin-bottom:18px;">
-            <div class="card-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">
+            <div class="card-header card-header-toolbar" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">
               <div>
                 <h2 class="card-title" data-i18n="reports_title">Monthly Reports</h2>
                 <span class="form-hint" data-i18n="reports_sub">Select a month to print or export as PDF / CSV.</span>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="toolbar-actions">
                 <select id="reportMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
                 <button type="button" id="downloadReportCsvBtn" class="btn btn-outline" data-i18n="btn_csv_download">Download CSV</button>
                 <button type="button" id="printReportBtn" class="btn btn-primary" data-i18n="btn_print_save_pdf">Print / Save PDF</button>
@@ -611,7 +613,7 @@
                   <h2 class="card-title" data-i18n="audit_logs_title">Audit Logs (Latest 100)</h2>
                 </div>
                 <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
-                  <table>
+                  <table class="responsive-table">
                     <thead>
                       <tr>
                         <th data-i18n="col_time">Time</th>
@@ -717,8 +719,8 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div><strong>SKSSF ATHIPPALY UNIT</strong> — <span data-i18n="footer_admin_suffix">One Year Kuri Admin Portal</span></div>
-      <div>
-        <a href="index.html" style="color:#DDF2FF;margin-right:16px;" data-i18n="nav_home_page">Home Page</a>
+      <div class="footer-links">
+        <a href="index.html" style="color:#DDF2FF;" data-i18n="nav_home_page">Home Page</a>
         <a href="winners.html" style="color:#DDF2FF;" data-i18n="nav_winners_list">Winners List</a>
       </div>
     </div>

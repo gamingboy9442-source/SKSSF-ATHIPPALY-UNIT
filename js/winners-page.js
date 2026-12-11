@@ -81,21 +81,21 @@
 
     const mLabel = localizeMonthLabel(latest.monthLabel, latest.monthNumber);
     banner.innerHTML =
-      '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">' +
-        '<div style="display:flex;align-items:center;gap:14px;">' +
+      '<div class="latest-winner-inner">' +
+        '<div class="latest-winner-main">' +
           '<div class="spotlight-trophy" style="margin:0;width:58px;height:58px;">' +
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' +
           '</div>' +
           '<div>' +
             '<span class="badge badge-paid">' + escapeHtml(t('latest_winner_badge')) + '</span>' +
             '<h2 style="margin:6px 0 4px;color:var(--sk-blue-deep);font-size:24px;">' + escapeHtml(latest.winnerName) + '</h2>' +
-            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+            '<div class="latest-winner-badges">' +
               '<span class="badge badge-blue">' + escapeHtml(t('col_member_id')) + ': ' + escapeHtml(latest.winnerMemberId) + '</span>' +
               '<span class="badge badge-neutral">' + escapeHtml(mLabel) + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div style="text-align:left;background:var(--sk-white);padding:12px 16px;border-radius:12px;border:1px solid var(--sk-green-tint);">' +
+        '<div class="latest-winner-meta-box">' +
           '<div style="font-size:12px;color:var(--text-muted);font-weight:700;">' + escapeHtml(t('draw_date_time_label')) + '</div>' +
           '<strong style="font-size:15px;color:var(--text-main);">' + escapeHtml(latest.drawDateTime) + '</strong>' +
         '</div>' +
@@ -127,13 +127,13 @@
     tbody.innerHTML = filtered.map(function (w) {
       const mLabel = localizeMonthLabel(w.monthLabel, w.monthNumber);
       return '<tr class="' + (w.isLatest ? 'row-highlight' : '') + '">' +
-        '<td>' +
+        '<td data-label="' + escapeHtml(t('col_month')) + '"><span>' +
           '<strong>' + escapeHtml(mLabel) + '</strong> ' +
           (w.isLatest ? '<span class="badge badge-paid" style="margin-left:6px;">' + escapeHtml(t('latest_winner_badge')) + '</span>' : '') +
-        '</td>' +
-        '<td><strong style="font-size:15.5px;">' + escapeHtml(w.winnerName) + '</strong></td>' +
-        '<td><span class="badge badge-blue">' + escapeHtml(w.winnerMemberId) + '</span></td>' +
-        '<td>' + escapeHtml(w.drawDateTime) + '</td>' +
+        '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_winner_name')) + '"><strong style="font-size:15.5px;">' + escapeHtml(w.winnerName) + '</strong></td>' +
+        '<td data-label="' + escapeHtml(t('col_member_id')) + '"><span class="badge badge-blue">' + escapeHtml(w.winnerMemberId) + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_draw_date')) + '">' + escapeHtml(w.drawDateTime) + '</td>' +
       '</tr>';
     }).join('');
   }

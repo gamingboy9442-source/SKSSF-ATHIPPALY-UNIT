@@ -52,15 +52,28 @@
             <button type="button" class="lang-btn" data-set-lang="ml" title="Malayalam">മല</button>
             <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
           </div>
+          <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+            <span class="theme-icon" aria-hidden="true"></span>
+            <span class="theme-label">Dark</span>
+          </button>
         </div>
-
-        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
-          <span class="theme-icon" aria-hidden="true"></span>
-          <span class="theme-label">Dark</span>
-        </button>
 
         <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-subbar">
+      <div class="container mobile-subbar-inner">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" title="English">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="ml" title="Malayalam">മല</button>
+          <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
         </button>
       </div>
     </div>
@@ -71,17 +84,6 @@
       <a href="#monthly-status" class="nav-link" data-i18n="nav_status">Monthly Status</a>
       <a href="#contact-section" class="nav-link" data-i18n="nav_contact">Contact</a>
       <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin_login">Admin Login</a>
-      <div class="mobile-utility-bar">
-        <div class="lang-switcher" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-set-lang="en">English</button>
-          <button type="button" class="lang-btn" data-set-lang="ml">മലയാളം</button>
-          <button type="button" class="lang-btn" data-set-lang="ta">தமிழ்</button>
-        </div>
-        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false">
-          <span class="theme-icon" aria-hidden="true"></span>
-          <span class="theme-label">Dark</span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -182,7 +184,7 @@
 
       <!-- Current Month Paid & Pending Member Status Lists (Public Safe - No Phones/Addresses) -->
       <section class="section" id="current-month-lists">
-        <div class="section-header">
+        <div class="section-header section-header-inline">
           <div>
             <h2 class="section-title" id="currentStatusHeading">Current Month Payment List</h2>
             <p class="section-subtitle" data-i18n="privacy_note">For privacy protection, only member names and Member IDs are displayed publicly.</p>
@@ -192,7 +194,7 @@
 
         <div class="grid-2" id="publicMemberListsGrid">
           <div class="card" style="border-top:4px solid var(--sk-green);">
-            <div class="card-header">
+            <div class="card-header card-header-compact">
               <h3 class="card-title" style="color:var(--sk-green-dark);">
                 <span class="dot dot-green"></span>
                 <span data-i18n="paid_members_card">Paid Members (PAID)</span>
@@ -205,7 +207,7 @@
           </div>
 
           <div class="card" style="border-top:4px solid var(--sk-red);">
-            <div class="card-header">
+            <div class="card-header card-header-compact">
               <h3 class="card-title" style="color:var(--sk-red-dark);">
                 <span class="dot dot-red"></span>
                 <span data-i18n="pending_members_card">Pending Members (PENDING)</span>
@@ -226,12 +228,12 @@
             <h2 class="section-title" data-i18n="recent_winners_title">Monthly Draw Winners</h2>
             <p class="section-subtitle" data-i18n="recent_winners_sub">Winners selected in recent monthly draws</p>
           </div>
-          <a href="winners.html" class="btn btn-primary btn-sm" data-i18n="view_all_winners">View All Winners →</a>
+          <a href="winners.html" class="btn btn-primary btn-sm section-cta-btn" data-i18n="view_all_winners">View All Winners →</a>
         </div>
 
-        <div class="card">
+        <div class="card card-table-shell">
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th data-i18n="col_month">Month</th>
@@ -257,9 +259,9 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card card-table-shell">
           <div class="table-wrap">
-            <table>
+            <table class="responsive-table">
               <thead>
                 <tr>
                   <th data-i18n="col_month">Month</th>
@@ -329,8 +331,8 @@
       <div>
         <strong>SKSSF ATHIPPALY UNIT</strong> — <span data-i18n="footer_home_suffix">One Year Kuri</span>
       </div>
-      <div>
-        <a href="winners.html" style="color:#DDF2FF;margin-right:16px;" data-i18n="nav_winners">Winners History</a>
+      <div class="footer-links">
+        <a href="winners.html" style="color:#DDF2FF;" data-i18n="nav_winners">Winners History</a>
         <a href="admin.html" style="color:#DDF2FF;" data-i18n="nav_admin_panel">Admin Panel</a>
       </div>
     </div>

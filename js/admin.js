@@ -107,6 +107,22 @@
       });
     });
 
+    document.querySelectorAll('.modal-backdrop').forEach(function (backdrop) {
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop && backdrop.id) {
+          closeModal(backdrop.id);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      ['memberModal', 'paymentModal'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) closeModal(id);
+      });
+    });
+
     document.getElementById('openAddMemberBtn').addEventListener('click', function () {
       openMemberModal('add');
     });
@@ -366,9 +382,9 @@
       ? '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('no_draws_yet')) + '</td></tr>'
       : completed.map(function (d) {
           return '<tr>' +
-            '<td><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
-            '<td>' + escapeHtml(d.winnerName) + ' <span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></td>' +
-            '<td><span class="badge badge-paid">COMPLETED</span></td>' +
+            '<td data-label="' + escapeHtml(t('col_month')) + '"><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
+            '<td data-label="' + escapeHtml(t('col_winner')) + '"><span>' + escapeHtml(d.winnerName) + ' <span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></span></td>' +
+            '<td data-label="' + escapeHtml(t('col_status')) + '"><span class="badge badge-paid">COMPLETED</span></td>' +
           '</tr>';
         }).join('');
 
@@ -406,12 +422,12 @@
 
     tbody.innerHTML = filtered.map(function (m) {
       return '<tr>' +
-        '<td><span class="badge badge-blue">' + escapeHtml(m.memberId) + '</span></td>' +
-        '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
-        '<td>' + escapeHtml(m.phone) + '</td>' +
-        '<td>' + escapeHtml(m.address || '-') + '</td>' +
-        '<td>' +
-          '<div style="display:flex;gap:6px;">' +
+        '<td data-label="' + escapeHtml(t('col_member_id')) + '"><span class="badge badge-blue">' + escapeHtml(m.memberId) + '</span></td>' +
+        '<td data-label="' + escapeHtml(t('col_name')) + '"><strong>' + escapeHtml(m.name) + '</strong></td>' +
+        '<td data-label="' + escapeHtml(t('col_phone')) + '">' + escapeHtml(m.phone) + '</td>' +
+        '<td data-label="' + escapeHtml(t('col_address')) + '">' + escapeHtml(m.address || '-') + '</td>' +
+        '<td data-label="' + escapeHtml(t('col_actions')) + '" class="td-actions">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
             '<button type="button" class="btn btn-outline btn-sm" data-edit-member="' + escapeHtml(m.memberId) + '">' + escapeHtml(t('btn_edit')) + '</button>' +
             '<button type="button" class="btn btn-danger btn-sm" data-delete-member="' + escapeHtml(m.memberId) + '">' + escapeHtml(t('btn_delete')) + '</button>' +
           '</div>' +
@@ -568,14 +584,14 @@
           : '<span class="badge badge-pending"><span class="dot dot-red"></span> ' + escapeHtml(t('badge_pending')) + '</span>';
 
         return '<tr>' +
-          '<td><span class="badge badge-blue">' + escapeHtml(r.memberId) + '</span></td>' +
-          '<td><strong>' + escapeHtml(r.name) + '</strong></td>' +
-          '<td>' + statusBadge + '</td>' +
-          '<td>' + (isPaid ? '<strong>' + formatINR(r.amount) + '</strong>' : '-') + '</td>' +
-          '<td>' + escapeHtml(r.paymentDate || '-') + '</td>' +
-          '<td>' + escapeHtml(r.reference || '-') + '</td>' +
-          '<td>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<td data-label="' + escapeHtml(t('col_member_id')) + '"><span class="badge badge-blue">' + escapeHtml(r.memberId) + '</span></td>' +
+          '<td data-label="' + escapeHtml(t('col_name')) + '"><strong>' + escapeHtml(r.name) + '</strong></td>' +
+          '<td data-label="' + escapeHtml(t('col_status')) + '">' + statusBadge + '</td>' +
+          '<td data-label="' + escapeHtml(t('col_amount')) + '">' + (isPaid ? '<strong>' + formatINR(r.amount) + '</strong>' : '-') + '</td>' +
+          '<td data-label="' + escapeHtml(t('col_date')) + '">' + escapeHtml(r.paymentDate || '-') + '</td>' +
+          '<td data-label="' + escapeHtml(t('col_reference')) + '">' + escapeHtml(r.reference || '-') + '</td>' +
+          '<td data-label="' + escapeHtml(t('col_action')) + '" class="td-actions">' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
               (isPaid
                 ? '<button type="button" class="btn btn-outline btn-sm" data-edit-pay="' + escapeHtml(r.memberId) + '">' + escapeHtml(t('btn_edit')) + '</button>'
                 : '<button type="button" class="btn btn-success btn-sm" data-quick-paid="' + escapeHtml(r.memberId) + '">' + escapeHtml(t('btn_mark_paid')) + '</button>' +
@@ -635,12 +651,12 @@
       ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">' + escapeHtml(t('no_pay_history')) + '</td></tr>'
       : mp.paymentHistory.map(function (h) {
           return '<tr>' +
-            '<td><strong>' + escapeHtml(h.memberName) + '</strong> (' + escapeHtml(h.memberId) + ')</td>' +
-            '<td><span class="badge ' + (h.status === 'PAID' ? 'badge-paid' : 'badge-pending') + '">' + escapeHtml(h.status) + '</span></td>' +
-            '<td>' + formatINR(h.amount) + '</td>' +
-            '<td>' + escapeHtml(h.paymentDate || '-') + '</td>' +
-            '<td>' + escapeHtml(h.reference || '-') + '</td>' +
-            '<td>' + escapeHtml(h.updatedBy || '-') + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_member')) + '"><span><strong>' + escapeHtml(h.memberName) + '</strong> (' + escapeHtml(h.memberId) + ')</span></td>' +
+            '<td data-label="' + escapeHtml(t('col_status')) + '"><span class="badge ' + (h.status === 'PAID' ? 'badge-paid' : 'badge-pending') + '">' + escapeHtml(h.status) + '</span></td>' +
+            '<td data-label="' + escapeHtml(t('col_amount')) + '">' + formatINR(h.amount) + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_date')) + '">' + escapeHtml(h.paymentDate || '-') + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_reference')) + '">' + escapeHtml(h.reference || '-') + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_updated_by')) + '">' + escapeHtml(h.updatedBy || '-') + '</td>' +
           '</tr>';
         }).join('');
   }
@@ -833,13 +849,13 @@
             ? '<span class="badge badge-pending">RESET</span><div class="form-hint">' + escapeHtml(d.resetReason) + ' (' + escapeHtml(d.resetBy) + ')</div>'
             : '<span class="badge badge-paid">COMPLETED</span>';
           return '<tr class="' + (!isReset ? 'row-highlight' : '') + '">' +
-            '<td><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
-            '<td><strong>' + escapeHtml(d.winnerName) + '</strong></td>' +
-            '<td><span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></td>' +
-            '<td>' + escapeHtml(d.drawDateTime) + '</td>' +
-            '<td>' + escapeHtml(d.eligibilityRule) + ' (' + d.eligibleCount + ')</td>' +
-            '<td>' + statusCell + '</td>' +
-            '<td><button type="button" class="btn btn-danger btn-sm" data-delete-draw="' + escapeHtml(d.drawId) + '">' + escapeHtml(t('btn_delete')) + '</button></td>' +
+            '<td data-label="' + escapeHtml(t('col_month')) + '"><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
+            '<td data-label="' + escapeHtml(t('col_winner')) + '"><strong>' + escapeHtml(d.winnerName) + '</strong></td>' +
+            '<td data-label="' + escapeHtml(t('col_member_id')) + '"><span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></td>' +
+            '<td data-label="' + escapeHtml(t('draw_date_time_label')) + '">' + escapeHtml(d.drawDateTime) + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_rule_eligible')) + '">' + escapeHtml(d.eligibilityRule) + ' (' + d.eligibleCount + ')</td>' +
+            '<td data-label="' + escapeHtml(t('col_status')) + '"><span>' + statusCell + '</span></td>' +
+            '<td data-label="' + escapeHtml(t('col_actions')) + '" class="td-actions"><button type="button" class="btn btn-danger btn-sm" data-delete-draw="' + escapeHtml(d.drawId) + '">' + escapeHtml(t('btn_delete')) + '</button></td>' +
           '</tr>';
         }).join('');
 
@@ -1049,11 +1065,11 @@
         ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('report_no_paid')) + '</td></tr>'
         : rep.paidMembers.map(function (m) {
             return '<tr>' +
-              '<td>' + escapeHtml(m.memberId) + '</td>' +
-              '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
-              '<td>' + formatINR(m.amount) + '</td>' +
-              '<td>' + escapeHtml(m.paymentDate || '-') + '</td>' +
-              '<td>' + escapeHtml(m.reference || '-') + '</td>' +
+              '<td data-label="ID">' + escapeHtml(m.memberId) + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_name')) + '"><strong>' + escapeHtml(m.name) + '</strong></td>' +
+              '<td data-label="' + escapeHtml(t('col_amount')) + '">' + formatINR(m.amount) + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_date')) + '">' + escapeHtml(m.paymentDate || '-') + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_reference')) + '">' + escapeHtml(m.reference || '-') + '</td>' +
             '</tr>';
           }).join('');
 
@@ -1061,9 +1077,9 @@
         ? '<tr><td colspan="3" style="text-align:center;color:var(--sk-green);font-weight:700;">' + escapeHtml(t('report_no_pending')) + '</td></tr>'
         : rep.pendingMembers.map(function (m) {
             return '<tr>' +
-              '<td>' + escapeHtml(m.memberId) + '</td>' +
-              '<td><strong>' + escapeHtml(m.name) + '</strong></td>' +
-              '<td>' + escapeHtml(m.phone) + '</td>' +
+              '<td data-label="ID">' + escapeHtml(m.memberId) + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_name')) + '"><strong>' + escapeHtml(m.name) + '</strong></td>' +
+              '<td data-label="' + escapeHtml(t('col_phone')) + '">' + escapeHtml(m.phone) + '</td>' +
             '</tr>';
           }).join('');
 
@@ -1071,11 +1087,11 @@
         ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('report_no_history')) + '</td></tr>'
         : rep.paymentHistory.map(function (h) {
             return '<tr>' +
-              '<td>' + escapeHtml(h.memberName) + ' (' + escapeHtml(h.memberId) + ')</td>' +
-              '<td><span class="badge ' + (h.status === 'PAID' ? 'badge-paid' : 'badge-pending') + '">' + escapeHtml(h.status) + '</span></td>' +
-              '<td>' + formatINR(h.amount) + '</td>' +
-              '<td>' + escapeHtml(h.paymentDate || '-') + '</td>' +
-              '<td>' + escapeHtml(h.reference || '-') + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_member')) + '">' + escapeHtml(h.memberName) + ' (' + escapeHtml(h.memberId) + ')</td>' +
+              '<td data-label="' + escapeHtml(t('col_status')) + '"><span class="badge ' + (h.status === 'PAID' ? 'badge-paid' : 'badge-pending') + '">' + escapeHtml(h.status) + '</span></td>' +
+              '<td data-label="' + escapeHtml(t('col_amount')) + '">' + formatINR(h.amount) + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_date')) + '">' + escapeHtml(h.paymentDate || '-') + '</td>' +
+              '<td data-label="' + escapeHtml(t('col_reference')) + '">' + escapeHtml(h.reference || '-') + '</td>' +
             '</tr>';
           }).join('');
 
@@ -1089,14 +1105,14 @@
         winnerHtml +
         '<div class="grid-2" style="margin-bottom:18px;">' +
           '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-green);">' + escapeHtml(t('report_paid_heading', { count: rep.paidCount })) + '</h3></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + paidRowsHtml + '</tbody></table></div>' +
+            '<div class="table-wrap"><table class="responsive-table"><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + paidRowsHtml + '</tbody></table></div>' +
           '</div>' +
           '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-red);">' + escapeHtml(t('report_pending_heading', { count: rep.pendingCount })) + '</h3></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_phone')) + '</th></tr></thead><tbody>' + pendingRowsHtml + '</tbody></table></div>' +
+            '<div class="table-wrap"><table class="responsive-table"><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_phone')) + '</th></tr></thead><tbody>' + pendingRowsHtml + '</tbody></table></div>' +
           '</div>' +
         '</div>' +
         '<div class="card"><div class="card-header"><h3 class="card-title">' + escapeHtml(t('report_history_heading')) + '</h3></div>' +
-          '<div class="table-wrap"><table><thead><tr><th>' + escapeHtml(t('col_member')) + '</th><th>' + escapeHtml(t('col_status')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + historyRowsHtml + '</tbody></table></div>' +
+          '<div class="table-wrap"><table class="responsive-table"><thead><tr><th>' + escapeHtml(t('col_member')) + '</th><th>' + escapeHtml(t('col_status')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + historyRowsHtml + '</tbody></table></div>' +
         '</div>';
     } catch (err) {
       area.innerHTML = '<div class="alert alert-danger">' + escapeHtml(err.message) + '</div>';
@@ -1170,10 +1186,10 @@
       ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('no_logs')) + '</td></tr>'
       : state.auditLogs.map(function (l) {
           return '<tr>' +
-            '<td style="white-space:nowrap;font-size:12px;">' + escapeHtml(l.timestamp) + '</td>' +
-            '<td><strong>' + escapeHtml(l.actor) + '</strong></td>' +
-            '<td><span class="badge badge-blue">' + escapeHtml(l.action) + '</span></td>' +
-            '<td style="font-size:13px;">' + escapeHtml(l.details) + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_time')) + '" style="white-space:nowrap;font-size:12px;">' + escapeHtml(l.timestamp) + '</td>' +
+            '<td data-label="' + escapeHtml(t('col_admin')) + '"><strong>' + escapeHtml(l.actor) + '</strong></td>' +
+            '<td data-label="' + escapeHtml(t('col_action')) + '"><span class="badge badge-blue">' + escapeHtml(l.action) + '</span></td>' +
+            '<td data-label="' + escapeHtml(t('col_details')) + '" style="font-size:13px;">' + escapeHtml(l.details) + '</td>' +
           '</tr>';
         }).join('');
   }
@@ -1232,10 +1248,14 @@
 
   function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
+    document.body.classList.add('modal-open');
   }
 
   function closeModal(id) {
     document.getElementById(id).classList.add('hidden');
+    if (!document.querySelector('.modal-backdrop:not(.hidden)')) {
+      document.body.classList.remove('modal-open');
+    }
   }
 
   function getTodayISO() {

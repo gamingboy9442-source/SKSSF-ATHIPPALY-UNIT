@@ -109,11 +109,25 @@
         '</div>';
 
       document.body.appendChild(backdrop);
+      document.body.classList.add('modal-open');
 
       const close = function (result) {
+        document.removeEventListener('keydown', onKeyDown);
         backdrop.remove();
+        if (!document.querySelector('.modal-backdrop:not(.hidden)')) {
+          document.body.classList.remove('modal-open');
+        }
         resolve(result);
       };
+
+      const onKeyDown = function (e) {
+        if (e.key === 'Escape') close(requireReason ? null : false);
+      };
+      document.addEventListener('keydown', onKeyDown);
+
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) close(requireReason ? null : false);
+      });
 
       backdrop.querySelectorAll('[data-cancel]').forEach(function (el) {
         el.addEventListener('click', function () {
