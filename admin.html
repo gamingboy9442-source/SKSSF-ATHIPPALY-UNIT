@@ -425,6 +425,15 @@
               <h3 style="margin:0 0 10px;font-size:15.5px;"><span data-i18n="eligible_pool_heading">Eligible Members for This Draw</span> (<span id="eligiblePoolCount">0</span>)</h3>
               <div id="eligiblePoolList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
             </div>
+
+            <!-- Excluded Previous Winners -->
+            <div id="excludedWinnersBox" class="hidden" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-medium);">
+              <h3 style="margin:0 0 4px;font-size:14.5px;color:var(--text-secondary);">
+                <span data-i18n="excluded_winners_heading">Excluded Previous Winners</span> (<span id="excludedWinnersCount">0</span>)
+              </h3>
+              <p class="form-hint" style="margin:0 0 10px;" data-i18n="excluded_winners_note">Members who won a previous monthly draw cannot participate in subsequent draws.</p>
+              <div id="excludedWinnersList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+            </div>
           </div>
 
           <!-- Manual Past Draw Winner Entry -->

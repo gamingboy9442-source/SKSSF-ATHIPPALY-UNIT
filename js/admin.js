@@ -758,6 +758,37 @@
     }
   }
 
+  function getDrawEligibilityInfo(monthNumber, rule, mp) {
+    const pastWinnerMap = {};
+    state.drawHistory.forEach(function (d) {
+      if (d.status === 'COMPLETED' && Number(d.monthNumber) !== Number(monthNumber)) {
+        const id = String(d.winnerMemberId || '').trim().toUpperCase();
+        if (id) pastWinnerMap[id] = d;
+      }
+    });
+
+    const basePool = rule === 'ALL_MEMBERS' ? state.members : ((mp && mp.paidMembers) || []);
+    const eligible = basePool.filter(function (m) {
+      return !pastWinnerMap[String(m.memberId || '').trim().toUpperCase()];
+    });
+    const manualEligible = state.members.filter(function (m) {
+      return !pastWinnerMap[String(m.memberId || '').trim().toUpperCase()];
+    });
+    const excluded = state.members
+      .map(function (m) {
+        const priorWin = pastWinnerMap[String(m.memberId || '').trim().toUpperCase()];
+        return priorWin ? { member: m, win: priorWin } : null;
+      })
+      .filter(Boolean);
+
+    return {
+      pastWinnerMap: pastWinnerMap,
+      eligible: eligible,
+      manualEligible: manualEligible,
+      excluded: excluded
+    };
+  }
+
   function renderDrawTab() {
     const mp = state.drawMonthPayments;
     if (!mp || !state.settings) return;
@@ -775,14 +806,8 @@
     ruleSelect.value = activeRule;
     ruleSelect.disabled = Boolean(completedDraw);
 
-    const pastWinnerIds = {};
-    state.drawHistory.forEach(function (d) {
-      if (d.status === 'COMPLETED' && Number(d.monthNumber) !== state.drawMonth) {
-        pastWinnerIds[d.winnerMemberId] = true;
-      }
-    });
-    const basePool = activeRule === 'ALL_MEMBERS' ? state.members : mp.paidMembers;
-    const eligible = basePool.filter(function (m) { return !pastWinnerIds[m.memberId]; });
+    const eligInfo = getDrawEligibilityInfo(state.drawMonth, activeRule, mp);
+    const eligible = eligInfo.eligible;
     document.getElementById('drawActiveRuleDisplay').textContent = formatEligibilityRule(activeRule) + ' • ' + t('draw_excluding_past');
     document.getElementById('drawEligibleCountText').textContent =
       t('draw_eligible_count', { eligible: eligible.length, total: state.members.length });
@@ -796,6 +821,25 @@
       : eligible.map(function (m) {
           return '<span class="badge badge-blue">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</span>';
         }).join('');
+
+    const exclBox = document.getElementById('excludedWinnersBox');
+    const exclCountEl = document.getElementById('excludedWinnersCount');
+    const exclListEl = document.getElementById('excludedWinnersList');
+    if (exclBox && exclCountEl && exclListEl) {
+      exclCountEl.textContent = eligInfo.excluded.length;
+      if (eligInfo.excluded.length === 0) {
+        exclBox.classList.add('hidden');
+        exclListEl.innerHTML = '';
+      } else {
+        exclBox.classList.remove('hidden');
+        exclListEl.innerHTML = eligInfo.excluded.map(function (item) {
+          const winMonth = localizeMonthLabel(item.win.monthLabel, item.win.monthNumber);
+          return '<span class="badge badge-neutral">' +
+            escapeHtml(item.member.name) + ' (' + escapeHtml(item.member.memberId) + ' • ' + escapeHtml(winMonth) + ')' +
+          '</span>';
+        }).join('');
+      }
+    }
 
     const drum = document.getElementById('drawDrum');
     const drumLabel = document.getElementById('drawDrumLabel');
@@ -832,12 +876,18 @@
     const manualSelect = document.getElementById('manualWinnerSelect');
     if (manualCard && manualSelect) {
       manualCard.classList.toggle('hidden', Boolean(completedDraw));
-      manualSelect.innerHTML = state.members.length === 0
-        ? '<option value="">' + escapeHtml(t('opt_add_members_first')) + '</option>'
-        : state.members.map(function (m) {
-            return '<option value="' + escapeHtml(m.memberId) + '">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</option>';
-          }).join('');
-      document.getElementById('saveManualWinnerBtn').disabled = state.members.length === 0;
+      if (state.members.length === 0) {
+        manualSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_add_members_first')) + '</option>';
+        document.getElementById('saveManualWinnerBtn').disabled = true;
+      } else if (eligInfo.manualEligible.length === 0) {
+        manualSelect.innerHTML = '<option value="">' + escapeHtml(t('opt_all_already_won')) + '</option>';
+        document.getElementById('saveManualWinnerBtn').disabled = true;
+      } else {
+        manualSelect.innerHTML = eligInfo.manualEligible.map(function (m) {
+          return '<option value="' + escapeHtml(m.memberId) + '">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</option>';
+        }).join('');
+        document.getElementById('saveManualWinnerBtn').disabled = false;
+      }
     }
 
     const histBody = document.getElementById('adminDrawHistoryBody');
@@ -882,11 +932,12 @@
     if (state.isDrawing) return;
     const rule = document.getElementById('drawRuleSelect').value;
     const mp = state.drawMonthPayments;
-    const eligible = rule === 'ALL_MEMBERS' ? state.members : mp.paidMembers;
+    const eligInfo = getDrawEligibilityInfo(state.drawMonth, rule, mp);
+    const eligible = eligInfo.eligible;
     const mLabel = localizeMonthLabel(mp.monthLabel, mp.monthNumber);
 
     if (!eligible || eligible.length === 0) {
-      showToast(t('draw_none_eligible'), 'error');
+      showToast(t('err_no_eligible_exclude'), 'error');
       return;
     }
 

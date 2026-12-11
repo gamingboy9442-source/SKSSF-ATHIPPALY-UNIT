@@ -816,6 +816,21 @@ function handleRecordManualWinner_(payload, admin) {
     throw createError_('തിരഞ്ഞെടുത്ത അംഗത്തെ കണ്ടെത്തിയില്ല (' + winnerMemberId + ').', 404);
   }
 
+  const pastWinnerMap = {};
+  getCompletedDraws_().forEach(function (d) {
+    if (Number(d.monthNumber) !== monthNumber) {
+      pastWinnerMap[String(d.winnerMemberId || '').trim().toUpperCase()] = d;
+    }
+  });
+  const priorWin = pastWinnerMap[winnerMemberId];
+  if (priorWin) {
+    throw createError_(
+      winner.name + ' (' + winnerMemberId + ') ഇതിനകം ' + priorWin.monthLabel + ' നറുക്കെടുപ്പിൽ വിജയിച്ചതാണ്. വീണ്ടും പങ്കെടുക്കാൻ കഴിയില്ല.',
+      409
+    );
+  }
+  const eligibleCount = members.filter(function (m) { return !pastWinnerMap[m.memberId]; }).length;
+
   const drawId = 'DRAW-M' + String(monthNumber).padStart(2, '0') + '-' + Utilities.getUuid().slice(0, 8).toUpperCase();
   const drawDateTime = String(payload.drawDateTime || '').trim() || formatDateTimeIST_(new Date());
 
@@ -827,7 +842,7 @@ function handleRecordManualWinner_(payload, admin) {
     winner.name,
     drawDateTime,
     'MANUAL_ENTRY',
-    members.length,
+    eligibleCount,
     winner.memberId,
     admin.username,
     'COMPLETED',
@@ -853,7 +868,7 @@ function handleRecordManualWinner_(payload, admin) {
       winnerName: winner.name,
       drawDateTime: drawDateTime,
       eligibilityRule: 'MANUAL_ENTRY',
-      eligibleCount: members.length,
+      eligibleCount: eligibleCount,
       conductedBy: admin.username,
       status: 'COMPLETED'
     }

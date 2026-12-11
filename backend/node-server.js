@@ -328,6 +328,20 @@ function buildMonthStats(db, monthNumber) {
   };
 }
 
+function getCompletedWinnerMap(db, excludeMonthNumber) {
+  const map = {};
+  (db.drawHistory || []).forEach(function (d) {
+    if (
+      d.status === 'COMPLETED' &&
+      (excludeMonthNumber === undefined || Number(d.monthNumber) !== Number(excludeMonthNumber))
+    ) {
+      const id = String(d.winnerMemberId || '').trim().toUpperCase();
+      if (id) map[id] = d;
+    }
+  });
+  return map;
+}
+
 function sanitizePublicWinner(d) {
   return {
     drawId: d.drawId,
@@ -681,24 +695,23 @@ async function dispatchAction(action, payload, clientIp) {
       const m = clampMonth(p.monthNumber, db.settings.totalMonths);
       const rule = String(p.eligibilityRule || db.settings.drawEligibilityRule || 'PAID_ONLY').toUpperCase();
       if (rule !== 'PAID_ONLY' && rule !== 'ALL_MEMBERS') {
-        throw createApiError('അസാധുവായ നറുക്കെടുപ്പ് നിയമം.', 400);
+        throw createApiError('Invalid draw eligibility rule.', 400);
       }
       const existing = db.drawHistory.find(function (d) {
         return Number(d.monthNumber) === m && d.status === 'COMPLETED';
       });
       if (existing) {
-        throw createApiError('ഈ മാസത്തെ നറുക്കെടുപ്പ് ഇതിനകം പൂർത്തിയായി.', 409);
+        throw createApiError('This month draw is already completed.', 409);
       }
 
       const ms = buildMonthStats(db, m);
-      const pastWinnerIds = {};
-      db.drawHistory.forEach(function (d) {
-        if (d.status === 'COMPLETED') pastWinnerIds[d.winnerMemberId] = true;
-      });
+      const pastWinnerMap = getCompletedWinnerMap(db, m);
       const basePool = rule === 'PAID_ONLY' ? ms.paidMembers : db.members;
-      const eligible = basePool.filter(function (mem) { return !pastWinnerIds[mem.memberId]; });
+      const eligible = basePool.filter(function (mem) {
+        return !pastWinnerMap[String(mem.memberId || '').trim().toUpperCase()];
+      });
       if (eligible.length === 0) {
-        throw createApiError('മുൻ മാസങ്ങളിൽ വിജയിച്ചവരെ ഒഴിവാക്കിയ ശേഷം നറുക്കെടുപ്പിന് യോഗ്യരായ അംഗങ്ങളില്ല.', 400);
+        throw createApiError('No eligible members remaining after excluding previous winners.', 400);
       }
 
       const winner = eligible[crypto.randomInt(0, eligible.length)];
@@ -733,11 +746,23 @@ async function dispatchAction(action, payload, clientIp) {
         return Number(d.monthNumber) === m && d.status === 'COMPLETED';
       });
       if (existing) {
-        throw createApiError('ഈ മാസത്തെ നറുക്കെടുപ്പ് ഇതിനകം രേഖപ്പെടുത്തിയിട്ടുണ്ട്.', 409);
+        throw createApiError('This month draw is already recorded.', 409);
       }
 
       const winner = db.members.find(function (x) { return x.memberId === winnerMemberId; });
-      if (!winner) throw createApiError('തിരഞ്ഞെടുത്ത അംഗത്തെ കണ്ടെത്തിയില്ല.', 404);
+      if (!winner) throw createApiError('Selected member not found.', 404);
+
+      const pastWinnerMap = getCompletedWinnerMap(db, m);
+      const priorWin = pastWinnerMap[winnerMemberId];
+      if (priorWin) {
+        throw createApiError(
+          winner.name + ' (' + winnerMemberId + ') already won in ' + priorWin.monthLabel + ' and cannot participate in subsequent draws.',
+          409
+        );
+      }
+      const eligibleMembersCount = db.members.filter(function (mem) {
+        return !pastWinnerMap[String(mem.memberId || '').trim().toUpperCase()];
+      }).length;
 
       const ms = buildMonthStats(db, m);
       const drawRecord = {
@@ -748,7 +773,7 @@ async function dispatchAction(action, payload, clientIp) {
         winnerName: winner.name,
         drawDateTime: String(p.drawDateTime || '').trim() || nowIST(),
         eligibilityRule: 'MANUAL_ENTRY',
-        eligibleCount: db.members.length,
+        eligibleCount: eligibleMembersCount,
         conductedBy: admin.username,
         status: 'COMPLETED',
         resetBy: '',
