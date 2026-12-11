@@ -21,33 +21,71 @@ const DATA_DIR = process.env.DATA_DIR
   : (IS_SERVERLESS ? path.join(os.tmpdir(), 'skssf-kuri-data') : path.join(ROOT_DIR, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'kuri-db.json');
 
-function resolveUpstashCredentials() {
-  const exactPairs = [
-    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
-    ['KV_REST_API_URL', 'KV_REST_API_TOKEN']
-  ];
+function resolveFirstEnvPair(exactPairs, urlSuffixRegex, urlToTokenFn) {
   for (let i = 0; i < exactPairs.length; i++) {
     const u = (process.env[exactPairs[i][0]] || '').trim();
     const t = (process.env[exactPairs[i][1]] || '').trim();
-    if (u && t) return { url: u.replace(/\/+$/, ''), token: t };
+    if (u && t) return { url: u.replace(/\/+$/, ''), key: t };
   }
   const keys = Object.keys(process.env);
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
-    if (/(UPSTASH_REDIS_REST|KV_REST_API|REDIS_REST_API)_URL$/i.test(k)) {
-      const tokenKey = k.replace(/_URL$/i, '_TOKEN');
+    if (urlSuffixRegex.test(k)) {
+      const candidateKeys = urlToTokenFn(k);
       const u = (process.env[k] || '').trim();
-      const t = (process.env[tokenKey] || '').trim();
-      if (u && t) return { url: u.replace(/\/+$/, ''), token: t };
+      for (let j = 0; j < candidateKeys.length; j++) {
+        const t = (process.env[candidateKeys[j]] || '').trim();
+        if (u && t) return { url: u.replace(/\/+$/, ''), key: t };
+      }
     }
   }
-  return { url: '', token: '' };
+  return { url: '', key: '' };
 }
+
+function resolveSupabaseCredentials() {
+  return resolveFirstEnvPair(
+    [
+      ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'],
+      ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'],
+      ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SECRET_KEY'],
+      ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']
+    ],
+    /(?:^|_)SUPABASE_URL$/i,
+    function (urlKey) {
+      const base = urlKey.replace(/SUPABASE_URL$/i, '');
+      const cleanBase = base.replace(/^NEXT_PUBLIC_/i, '');
+      return [
+        cleanBase + 'SUPABASE_SECRET_KEY',
+        cleanBase + 'SUPABASE_SERVICE_ROLE_KEY',
+        base + 'SUPABASE_SECRET_KEY',
+        base + 'SUPABASE_SERVICE_ROLE_KEY'
+      ];
+    }
+  );
+}
+
+function resolveUpstashCredentials() {
+  const creds = resolveFirstEnvPair(
+    [
+      ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+      ['KV_REST_API_URL', 'KV_REST_API_TOKEN']
+    ],
+    /(UPSTASH_REDIS_REST|KV_REST_API|REDIS_REST_API)_URL$/i,
+    function (urlKey) { return [urlKey.replace(/_URL$/i, '_TOKEN')]; }
+  );
+  return { url: creds.url, token: creds.key };
+}
+
+const SUPABASE_CREDS = resolveSupabaseCredentials();
+const SUPABASE_URL = SUPABASE_CREDS.url;
+const SUPABASE_SECRET_KEY = SUPABASE_CREDS.key;
+const SUPABASE_TABLE = (process.env.SUPABASE_DB_TABLE || 'kuri_store').replace(/[^a-zA-Z0-9_]/g, '') || 'kuri_store';
+const DB_RECORD_ID = process.env.SUPABASE_DB_KEY || process.env.UPSTASH_DB_KEY || 'skssf_athippaly_kuri_db_v1';
 
 const UPSTASH_CREDS = resolveUpstashCredentials();
 const UPSTASH_URL = UPSTASH_CREDS.url;
 const UPSTASH_TOKEN = UPSTASH_CREDS.token;
-const UPSTASH_KEY = process.env.UPSTASH_DB_KEY || 'skssf_athippaly_kuri_db_v1';
+const UPSTASH_KEY = DB_RECORD_ID;
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAX_LOGIN_ATTEMPTS = 5;
@@ -67,7 +105,7 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-const BLOCKED_PREFIXES = ['/backend/', '/data/', '/.git/', '/api/'];
+const BLOCKED_PREFIXES = ['/backend/', '/data/', '/.git/', '/api/', '/supabase/'];
 const BLOCKED_EXACT = new Set([
   '/server.js',
   '/package.json',
@@ -170,7 +208,7 @@ function getSessionSigningSecret() {
   if (explicit) return explicit;
   const adminUser = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase() || 'admin';
   const adminPass = process.env.ADMIN_PASSWORD || 'admin123';
-  const storeScope = UPSTASH_TOKEN || UPSTASH_URL || 'local-or-tmp';
+  const storeScope = SUPABASE_SECRET_KEY || SUPABASE_URL || UPSTASH_TOKEN || UPSTASH_URL || 'local-or-tmp';
   return sha256Hex('SKSSF-KURI-HMAC-V2|' + adminUser + '|' + adminPass + '|' + storeScope);
 }
 
@@ -206,8 +244,22 @@ function verifySignedToken(token) {
 }
 
 function getPersistenceMode() {
+  if (SUPABASE_URL && SUPABASE_SECRET_KEY) return 'supabase';
   if (UPSTASH_URL && UPSTASH_TOKEN) return 'upstash-redis';
   return IS_SERVERLESS ? 'tmp-json' : 'json-file';
+}
+
+function buildSupabaseHeaders(extra) {
+  const headers = Object.assign({
+    apikey: SUPABASE_SECRET_KEY,
+    'Content-Type': 'application/json'
+  }, extra || {});
+  // Legacy service_role JWTs start with eyJ and work with Authorization Bearer;
+  // modern sb_secret_ keys are non-JWT and must be sent via apikey only.
+  if (SUPABASE_SECRET_KEY.indexOf('eyJ') === 0) {
+    headers.Authorization = 'Bearer ' + SUPABASE_SECRET_KEY;
+  }
+  return headers;
 }
 
 function buildInitialDb() {
@@ -274,6 +326,30 @@ function normalizeDb(raw) {
 }
 
 async function loadDb() {
+  if (SUPABASE_URL && SUPABASE_SECRET_KEY) {
+    const queryUrl = SUPABASE_URL + '/rest/v1/' + encodeURIComponent(SUPABASE_TABLE) +
+      '?id=eq.' + encodeURIComponent(DB_RECORD_ID) + '&select=data&limit=1';
+    const res = await fetch(queryUrl, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: buildSupabaseHeaders()
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(function () { return ''; });
+      if (res.status === 404 || errText.indexOf('PGRST205') !== -1 || errText.indexOf('does not exist') !== -1) {
+        throw new Error('Supabase table "' + SUPABASE_TABLE + '" not found. Run backend/supabase-schema.sql in Supabase SQL Editor.');
+      }
+      throw new Error('Failed to load database from Supabase (' + res.status + '): ' + errText.slice(0, 160));
+    }
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length > 0 && rows[0] && rows[0].data) {
+      return normalizeDb(rows[0].data);
+    }
+    const seeded = buildInitialDb();
+    await saveDb(seeded);
+    return seeded;
+  }
+
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     const res = await fetch(UPSTASH_URL, {
       method: 'POST',
@@ -314,6 +390,29 @@ async function loadDb() {
 }
 
 async function saveDb(db) {
+  if (SUPABASE_URL && SUPABASE_SECRET_KEY) {
+    const upsertUrl = SUPABASE_URL + '/rest/v1/' + encodeURIComponent(SUPABASE_TABLE) + '?on_conflict=id';
+    const res = await fetch(upsertUrl, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: buildSupabaseHeaders({
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      }),
+      body: JSON.stringify([
+        {
+          id: DB_RECORD_ID,
+          data: db,
+          updated_at: new Date().toISOString()
+        }
+      ])
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(function () { return ''; });
+      throw new Error('Failed to persist database to Supabase (' + res.status + '): ' + errText.slice(0, 160));
+    }
+    return;
+  }
+
   const serialized = JSON.stringify(db);
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     const res = await fetch(UPSTASH_URL, {

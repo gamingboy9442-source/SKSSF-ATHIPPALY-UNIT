@@ -1,5 +1,6 @@
 data/
 node_modules/
+supabase/.temp/
 .env
 .env.*
 *.log

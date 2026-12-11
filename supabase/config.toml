@@ -1,0 +1,15 @@
+# Supabase CLI Project Configuration (Non-secret)
+# Link & push migration with:
+#   npx supabase login
+#   npx supabase link --project-ref dxgmoaejogyayoablsuw
+#   npx supabase db push
+
+project_id = "dxgmoaejogyayoablsuw"
+
+[api]
+enabled = true
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 15
