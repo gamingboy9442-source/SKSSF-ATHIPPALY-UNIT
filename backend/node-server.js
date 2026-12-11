@@ -21,8 +21,32 @@ const DATA_DIR = process.env.DATA_DIR
   : (IS_SERVERLESS ? path.join(os.tmpdir(), 'skssf-kuri-data') : path.join(ROOT_DIR, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'kuri-db.json');
 
-const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim().replace(/\/+$/, '');
-const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
+function resolveUpstashCredentials() {
+  const exactPairs = [
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN']
+  ];
+  for (let i = 0; i < exactPairs.length; i++) {
+    const u = (process.env[exactPairs[i][0]] || '').trim();
+    const t = (process.env[exactPairs[i][1]] || '').trim();
+    if (u && t) return { url: u.replace(/\/+$/, ''), token: t };
+  }
+  const keys = Object.keys(process.env);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (/(UPSTASH_REDIS_REST|KV_REST_API|REDIS_REST_API)_URL$/i.test(k)) {
+      const tokenKey = k.replace(/_URL$/i, '_TOKEN');
+      const u = (process.env[k] || '').trim();
+      const t = (process.env[tokenKey] || '').trim();
+      if (u && t) return { url: u.replace(/\/+$/, ''), token: t };
+    }
+  }
+  return { url: '', token: '' };
+}
+
+const UPSTASH_CREDS = resolveUpstashCredentials();
+const UPSTASH_URL = UPSTASH_CREDS.url;
+const UPSTASH_TOKEN = UPSTASH_CREDS.token;
 const UPSTASH_KEY = process.env.UPSTASH_DB_KEY || 'skssf_athippaly_kuri_db_v1';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -251,15 +275,26 @@ function normalizeDb(raw) {
 
 async function loadDb() {
   if (UPSTASH_URL && UPSTASH_TOKEN) {
-    const res = await fetch(UPSTASH_URL + '/get/' + encodeURIComponent(UPSTASH_KEY), {
-      headers: { Authorization: 'Bearer ' + UPSTASH_TOKEN }
+    const res = await fetch(UPSTASH_URL, {
+      method: 'POST',
+      cache: 'no-store',
+      headers: {
+        Authorization: 'Bearer ' + UPSTASH_TOKEN,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(['GET', UPSTASH_KEY])
     });
     if (!res.ok) {
       throw new Error('Failed to load database from Upstash Redis (' + res.status + ')');
     }
     const json = await res.json();
+    if (json && json.error) {
+      throw new Error('Upstash Redis error: ' + json.error);
+    }
     if (json && json.result) {
-      return normalizeDb(JSON.parse(json.result));
+      let parsed = JSON.parse(json.result);
+      if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+      return normalizeDb(parsed);
     }
     const seeded = buildInitialDb();
     await saveDb(seeded);
@@ -281,16 +316,21 @@ async function loadDb() {
 async function saveDb(db) {
   const serialized = JSON.stringify(db);
   if (UPSTASH_URL && UPSTASH_TOKEN) {
-    const res = await fetch(UPSTASH_URL + '/set/' + encodeURIComponent(UPSTASH_KEY), {
+    const res = await fetch(UPSTASH_URL, {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         Authorization: 'Bearer ' + UPSTASH_TOKEN,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(serialized)
+      body: JSON.stringify(['SET', UPSTASH_KEY, serialized])
     });
     if (!res.ok) {
       throw new Error('Failed to persist database to Upstash Redis (' + res.status + ')');
+    }
+    const json = await res.json();
+    if (json && json.error) {
+      throw new Error('Failed to persist database to Upstash Redis: ' + json.error);
     }
     return;
   }
