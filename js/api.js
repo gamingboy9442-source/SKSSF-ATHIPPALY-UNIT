@@ -27,7 +27,9 @@
       : '');
     if (configured) return configured;
 
-    if (!staticNoBackend && global.location && (global.location.protocol === 'http:' || global.location.protocol === 'https:')) {
+    const host = (global.location && global.location.hostname) || '';
+    const isGithubPages = host.endsWith('.github.io');
+    if (!staticNoBackend && !isGithubPages && global.location && (global.location.protocol === 'http:' || global.location.protocol === 'https:')) {
       return '/api';
     }
     return '';
