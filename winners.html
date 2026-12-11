@@ -1,17 +1,28 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>മുൻ മാസങ്ങളിലെ വിജയികൾ – SKSSF ATHIPPALY UNIT</title>
-  <meta name="description" content="SKSSF Athippaly Unit ഒരു വർഷത്തെ കുറി - മുൻ മാസങ്ങളിലെ നറുക്കെടുപ്പ് വിജയികളുടെ പൂർണ്ണ പട്ടിക.">
+  <title>Monthly Winners – SKSSF ATHIPPALY UNIT</title>
+  <meta name="description" content="SKSSF Athippaly Unit One Year Kuri - Complete list of monthly draw winners.">
   <link rel="icon" type="image/svg+xml" href="assets/skssf-flag.svg">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('skssf_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        var l = localStorage.getItem('skssf_lang') || 'en';
+        if (l === 'en' || l === 'ml' || l === 'ta') document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-page-title-i18n="page_title_winners">
   <div class="flag-ribbon" aria-hidden="true"></div>
 
   <header class="site-header">
@@ -22,25 +33,51 @@
         </div>
         <div class="brand-text">
           <span class="brand-org" id="headerOrgName">SKSSF ATHIPPALY UNIT</span>
-          <span class="brand-title" id="headerKuriTitle">ഒരു വർഷത്തെ കുറി</span>
+          <span class="brand-title" id="headerKuriTitle">One Year Kuri</span>
         </div>
       </a>
 
       <nav class="nav-desktop" aria-label="Main navigation">
-        <a href="index.html" class="nav-link">ഹോം (Home)</a>
-        <a href="winners.html" class="nav-link active">മുൻ മാസങ്ങളിലെ വിജയികൾ</a>
-        <a href="admin.html" class="nav-link nav-admin">അഡ്മിൻ (Admin)</a>
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="winners.html" class="nav-link active" data-i18n="nav_winners">Winners History</a>
+        <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin">Admin</a>
       </nav>
 
-      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
+      <div class="header-controls">
+        <div class="desktop-utility-controls">
+          <div class="lang-switcher" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-set-lang="en" title="English">EN</button>
+            <button type="button" class="lang-btn" data-set-lang="ml" title="Malayalam">മല</button>
+            <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
+          </div>
+        </div>
+
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
+        </button>
+
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
     </div>
 
     <div id="mobileDrawer" class="mobile-drawer">
-      <a href="index.html" class="nav-link">ഹോം (Home)</a>
-      <a href="winners.html" class="nav-link active">മുൻ മാസങ്ങളിലെ വിജയികൾ</a>
-      <a href="admin.html" class="nav-link nav-admin">അഡ്മിൻ ലോഗിൻ (Admin)</a>
+      <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+      <a href="winners.html" class="nav-link active" data-i18n="nav_winners">Winners History</a>
+      <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin_login">Admin Login</a>
+      <div class="mobile-utility-bar">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en">English</button>
+          <button type="button" class="lang-btn" data-set-lang="ml">മലയാളം</button>
+          <button type="button" class="lang-btn" data-set-lang="ta">தமிழ்</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -53,12 +90,12 @@
         </div>
         <div>
           <div class="hero-org-name" id="heroOrgName">SKSSF ATHIPPALY UNIT</div>
-          <div class="hero-unit-sub" id="heroKuriSub">ഒരു വർഷത്തെ കുറി • നറുക്കെടുപ്പ് ചരിത്രം</div>
+          <div class="hero-unit-sub" id="heroKuriSub" data-i18n="brand_sub_winners">One Year Kuri • Draw History</div>
         </div>
       </div>
-      <h1 class="hero-title" style="margin-bottom:6px;">മുൻ മാസങ്ങളിലെ വിജയികൾ</h1>
-      <p class="hero-subtitle" style="margin-bottom:0;">
-        പൂർത്തിയായ എല്ലാ മാസാന്ത നറുക്കെടുപ്പ് വിജയികളുടെയും ഔദ്യോഗിക പട്ടിക. ഏറ്റവും പുതിയ വിജയിയെ പ്രത്യേകം അടയാളപ്പെടുത്തിയിരിക്കുന്നു.
+      <h1 class="hero-title" style="margin-bottom:6px;" data-i18n="winners_page_title">Previous Month Winners</h1>
+      <p class="hero-subtitle" style="margin-bottom:0;" data-i18n="winners_page_subtitle">
+        Official list of all completed monthly draw winners. The latest winner is highlighted.
       </p>
     </div>
   </section>
@@ -69,16 +106,16 @@
 
       <div class="print-only-header">
         <div>
-          <strong style="font-size:18px;">SKSSF ATHIPPALY UNIT — ഒരു വർഷത്തെ കുറി</strong><br>
-          <span>മുൻ മാസങ്ങളിലെ വിജയികൾ (Winner History)</span>
+          <strong style="font-size:18px;">SKSSF ATHIPPALY UNIT — <span data-i18n="brand_title_default">One Year Kuri</span></strong><br>
+          <span data-i18n="winners_print_sub">Previous Month Winners (Winner History)</span>
         </div>
         <div id="printGeneratedAt" style="font-size:12px;"></div>
       </div>
 
       <!-- Latest Winner Spotlight Banner -->
       <section class="section" id="latestWinnerSection">
-        <div class="card" id="latestWinnerBanner" style="border-top:5px solid var(--sk-green);background:linear-gradient(135deg,#FFFFFF 0%,#EFFAF3 100%);">
-          <div class="loading-box"><div class="spinner"></div><span>ഏറ്റവും പുതിയ വിജയിയെ ശേഖരിക്കുന്നു...</span></div>
+        <div class="card latest-winner-card" id="latestWinnerBanner">
+          <div class="loading-box"><div class="spinner"></div><span data-i18n="loading_latest_winner">Loading latest winner...</span></div>
         </div>
       </section>
 
@@ -86,8 +123,8 @@
       <section class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">പൂർത്തിയായ നറുക്കെടുപ്പുകൾ (Completed Monthly Draws)</h2>
-            <p class="section-subtitle" id="winnerCountSubtitle">ആകെ വിജയികൾ: -</p>
+            <h2 class="section-title" data-i18n="winners_completed_title">Completed Monthly Draws</h2>
+            <p class="section-subtitle" id="winnerCountSubtitle">Completed draws: -</p>
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
@@ -95,10 +132,10 @@
               <span class="search-box-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               </span>
-              <input type="search" id="winnerSearchInput" class="form-control" placeholder="പേര്, ID അല്ലെങ്കിൽ മാസം തിരയുക...">
+              <input type="search" id="winnerSearchInput" class="form-control" data-i18n-placeholder="winners_search_ph" placeholder="Search name, ID, or month...">
             </div>
-            <button type="button" id="exportWinnersCsvBtn" class="btn btn-outline btn-sm">CSV ഡൗൺലോഡ്</button>
-            <button type="button" id="printWinnersBtn" class="btn btn-primary btn-sm">പ്രിന്റ് / PDF</button>
+            <button type="button" id="exportWinnersCsvBtn" class="btn btn-outline btn-sm" data-i18n="btn_csv_download">Download CSV</button>
+            <button type="button" id="printWinnersBtn" class="btn btn-primary btn-sm" data-i18n="btn_print_pdf">Print / PDF</button>
           </div>
         </div>
 
@@ -107,14 +144,14 @@
             <table>
               <thead>
                 <tr>
-                  <th>Month (മാസം)</th>
-                  <th>Winner Name (വിജയിയുടെ പേര്)</th>
-                  <th>Member ID (അംഗത്വ നമ്പർ)</th>
-                  <th>Draw Date (നറുക്കെടുപ്പ് തീയതി)</th>
+                  <th data-i18n="col_month">Month</th>
+                  <th data-i18n="col_winner_name">Winner Name</th>
+                  <th data-i18n="col_member_id">Member ID</th>
+                  <th data-i18n="col_draw_date">Draw Date</th>
                 </tr>
               </thead>
               <tbody id="winnersTableBody">
-                <tr><td colspan="4"><div class="loading-box"><div class="spinner"></div><span>വിവരങ്ങൾ ലോഡ് ചെയ്യുന്നു...</span></div></td></tr>
+                <tr><td colspan="4"><div class="loading-box"><div class="spinner"></div><span data-i18n="loading_data">Loading details...</span></div></td></tr>
               </tbody>
             </table>
           </div>
@@ -125,15 +162,16 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div><strong>SKSSF ATHIPPALY UNIT</strong> — ഒരു വർഷത്തെ കുറി</div>
+      <div><strong>SKSSF ATHIPPALY UNIT</strong> — <span data-i18n="footer_home_suffix">One Year Kuri</span></div>
       <div>
-        <a href="index.html" style="color:#DDF2FF;margin-right:16px;">ഹോം പേജ്</a>
-        <a href="admin.html" style="color:#DDF2FF;">അഡ്മിൻ പാനൽ</a>
+        <a href="index.html" style="color:#DDF2FF;margin-right:16px;" data-i18n="nav_home_page">Home Page</a>
+        <a href="admin.html" style="color:#DDF2FF;" data-i18n="nav_admin_panel">Admin Panel</a>
       </div>
     </div>
   </footer>
 
   <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/winners-page.js"></script>

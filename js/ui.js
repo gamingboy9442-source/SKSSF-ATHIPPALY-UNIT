@@ -20,11 +20,18 @@
     return '₹' + num.toLocaleString('en-IN');
   }
 
+  function tr(key, vars) {
+    if (global.SKI18n && typeof global.SKI18n.t === 'function') {
+      return global.SKI18n.t(key, vars);
+    }
+    return key;
+  }
+
   function formatEligibilityRule(rule) {
     if (String(rule).toUpperCase() === 'ALL_MEMBERS') {
-      return 'രജിസ്റ്റർ ചെയ്ത എല്ലാ അംഗങ്ങളും (All Registered Members)';
+      return tr('rule_all_members');
     }
-    return 'ഈ മാസം പണമടച്ചവർ മാത്രം (Paid Members Only)';
+    return tr('rule_paid_only');
   }
 
   function initHeaderMenu() {
@@ -82,22 +89,22 @@
       backdrop.innerHTML =
         '<div class="modal-dialog ' + dangerClass + '" role="dialog" aria-modal="true">' +
           '<div class="modal-header">' +
-            '<h3 class="modal-title">' + escapeHtml(opts.title || 'സ്ഥിരീകരണം') + '</h3>' +
+            '<h3 class="modal-title">' + escapeHtml(opts.title || tr('confirm_title')) + '</h3>' +
             '<button type="button" class="modal-close" data-cancel aria-label="Close">&times;</button>' +
           '</div>' +
           '<div class="modal-body">' +
-            '<p style="margin-top:0;">' + escapeHtml(opts.message || 'തുടരണോ?') + '</p>' +
+            '<p style="margin-top:0;">' + escapeHtml(opts.message || tr('confirm_msg')) + '</p>' +
             (requireReason
               ? '<div class="form-group" style="margin-top:12px;">' +
-                  '<label class="form-label" for="confirmReasonInput">' + escapeHtml(opts.reasonLabel || 'കാരണം (Reason)') + '</label>' +
-                  '<textarea id="confirmReasonInput" class="form-control" rows="2" placeholder="' + escapeHtml(opts.reasonPlaceholder || 'കുറഞ്ഞത് 5 അക്ഷരങ്ങൾ നൽകുക...') + '"></textarea>' +
-                  '<div id="confirmReasonError" class="form-hint" style="color:var(--sk-red);display:none;">കുറഞ്ഞത് 5 അക്ഷരങ്ങളുള്ള കാരണം നിർബന്ധമാണ്.</div>' +
+                  '<label class="form-label" for="confirmReasonInput">' + escapeHtml(opts.reasonLabel || 'Reason') + '</label>' +
+                  '<textarea id="confirmReasonInput" class="form-control" rows="2" placeholder="' + escapeHtml(opts.reasonPlaceholder || tr('reset_reason_ph')) + '"></textarea>' +
+                  '<div id="confirmReasonError" class="form-hint" style="color:var(--sk-red);display:none;">' + escapeHtml(tr('confirm_reason_err')) + '</div>' +
                 '</div>'
               : '') +
           '</div>' +
           '<div class="modal-footer">' +
-            '<button type="button" class="btn btn-outline" data-cancel>' + escapeHtml(opts.cancelText || 'റദ്ദാക്കുക (Cancel)') + '</button>' +
-            '<button type="button" class="' + confirmBtnClass + '" data-confirm>' + escapeHtml(opts.confirmText || 'സ്ഥിരീകരിക്കുക') + '</button>' +
+            '<button type="button" class="btn btn-outline" data-cancel>' + escapeHtml(opts.cancelText || tr('btn_cancel')) + '</button>' +
+            '<button type="button" class="' + confirmBtnClass + '" data-confirm>' + escapeHtml(opts.confirmText || tr('confirm_ok')) + '</button>' +
           '</div>' +
         '</div>';
 

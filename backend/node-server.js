@@ -58,9 +58,9 @@ const BLOCKED_EXACT = new Set([
 ]);
 
 const DEFAULT_MONTH_NAMES = [
-  'മാസം 1', 'മാസം 2', 'മാസം 3', 'മാസം 4', 'മാസം 5', 'മാസം 6',
-  'മാസം 7', 'മാസം 8', 'മാസം 9', 'മാസം 10', 'മാസം 11', 'മാസം 12',
-  'മാസം 13', 'മാസം 14', 'മാസം 15', 'മാസം 16', 'മാസം 17'
+  'Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6',
+  'Month 7', 'Month 8', 'Month 9', 'Month 10', 'Month 11', 'Month 12',
+  'Month 13', 'Month 14', 'Month 15', 'Month 16', 'Month 17'
 ];
 
 const failedLogins = new Map();
@@ -152,7 +152,7 @@ function buildInitialDb() {
       }
     ],
     settings: {
-      kuriTitle: 'ഒരു വർഷത്തെ കുറി',
+      kuriTitle: 'One Year Kuri',
       organizationName: 'SKSSF ATHIPPALY UNIT',
       kuriYear: '2026-2027',
       totalMonths: 17,
@@ -160,10 +160,10 @@ function buildInitialDb() {
       currentMonth: 1,
       drawEligibilityRule: 'ALL_MEMBERS',
       monthNames: DEFAULT_MONTH_NAMES.slice(),
-      contactPerson: 'SKSSF അത്തിപ്പള്ളി യൂണിറ്റ് കമ്മിറ്റി',
+      contactPerson: 'SKSSF Athippaly Unit Committee',
       contactPhone: '+91 00000 00000',
       contactEmail: 'skssfathippaly@gmail.com',
-      contactAddress: 'അത്തിപ്പള്ളി, കേരളം',
+      contactAddress: 'Athippaly, Kerala',
       showPublicMemberStatus: true
     },
     auditLogs: []
@@ -344,7 +344,7 @@ function sanitizePublicWinner(d) {
 function requireAuth(db, payload) {
   const token = String((payload && payload.token) || '').trim();
   if (!token) {
-    throw createApiError('അനുമതിയില്ല: ദയവായി വീണ്ടും ലോഗിൻ ചെയ്യുക (Unauthorized).', 401);
+    throw createApiError('Unauthorized: please sign in again.', 401);
   }
   const now = Date.now();
   const tokenHash = sha256Hex(token);
@@ -352,13 +352,13 @@ function requireAuth(db, payload) {
 
   const session = db.sessions.find(function (s) { return s.tokenHash === tokenHash; });
   if (!session) {
-    throw createApiError('സെഷൻ കാലഹരണപ്പെട്ടു. ദയവായി വീണ്ടും ലോഗിൻ ചെയ്യുക.', 401);
+    throw createApiError('Session expired. Please sign in again.', 401);
   }
   const admin = db.admins.find(function (a) {
     return a.username === session.username && a.active;
   });
   if (!admin) {
-    throw createApiError('അഡ്മിൻ അക്കൗണ്ട് ലഭ്യമല്ല.', 401);
+    throw createApiError('Admin account not found.', 401);
   }
   return { username: admin.username, displayName: admin.displayName, role: admin.role };
 }
@@ -473,7 +473,7 @@ async function dispatchAction(action, payload, clientIp) {
         recordFailedLogin(clientIp);
         addAudit(db, uname || 'unknown', 'LOGIN_FAILED', 'AUTH', uname, 'Invalid login attempt');
         await saveDb(db);
-        throw createApiError('തെറ്റായ യൂസർനെയിം അല്ലെങ്കിൽ പാസ്‌വേഡ്.', 401);
+        throw createApiError('Invalid username or password.', 401);
       }
 
       clearFailedLogins(clientIp);

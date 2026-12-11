@@ -1,6 +1,6 @@
 /**
- * SKSSF ATHIPPALY UNIT – ഒരു വർഷത്തെ കുറി
- * Admin Dashboard, Members, 12-Month Payments, Lucky Draw, Reports & Settings
+ * SKSSF ATHIPPALY UNIT – One Year Kuri
+ * Admin Dashboard, Members, Monthly Payments, Lucky Draw, Reports & Settings
  */
 (function () {
   'use strict';
@@ -15,6 +15,8 @@
     downloadCSV,
     renderSetupNotice
   } = window.SKUI;
+
+  const { t, localizeMonthLabel, localizeKuriTitle } = window.SKI18n;
 
   const state = {
     admin: null,
@@ -35,17 +37,35 @@
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
     bindStaticEvents();
+    window.addEventListener('skssf:langchange', function () {
+      const toggleBtn = document.getElementById('togglePasswordBtn');
+      const pwdInp = document.getElementById('loginPassword');
+      if (toggleBtn && pwdInp) {
+        toggleBtn.textContent = pwdInp.type === 'text' ? t('btn_hide') : t('btn_show');
+      }
+      if (state.admin && state.kpis) {
+        renderAdminHeader();
+        populateMonthSelectors();
+        renderDashboardOverview();
+        renderMembersTable();
+        renderPaymentsView();
+        renderDrawTab();
+        renderSettingsAndLogs();
+        if (!document.getElementById('tab-reports').classList.contains('hidden')) {
+          loadReport(state.reportMonth);
+        }
+      }
+    });
     bootstrapAdmin();
   });
 
   function bindStaticEvents() {
-    // Login & password visibility
     document.getElementById('adminLoginForm').addEventListener('submit', handleLoginSubmit);
     document.getElementById('togglePasswordBtn').addEventListener('click', function () {
       const inp = document.getElementById('loginPassword');
       const isPwd = inp.type === 'password';
       inp.type = isPwd ? 'text' : 'password';
-      this.textContent = isPwd ? 'മറയ്ക്കുക' : 'കാണുക';
+      this.textContent = isPwd ? t('btn_hide') : t('btn_show');
     });
 
     document.getElementById('adminLogoutBtn').addEventListener('click', handleLogout);
@@ -53,14 +73,12 @@
       loadDashboard(state.selectedMonth);
     });
 
-    // Tabs
     document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         switchTab(btn.getAttribute('data-tab'));
       });
     });
 
-    // Quick actions & deep links
     document.querySelectorAll('[data-goto-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         switchTab(btn.getAttribute('data-goto-tab'));
@@ -83,14 +101,12 @@
       });
     });
 
-    // Modal close buttons
     document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         closeModal(btn.getAttribute('data-close-modal'));
       });
     });
 
-    // Members
     document.getElementById('openAddMemberBtn').addEventListener('click', function () {
       openMemberModal('add');
     });
@@ -98,7 +114,6 @@
     document.getElementById('exportMembersCsvBtn').addEventListener('click', exportMembersCsv);
     document.getElementById('memberForm').addEventListener('submit', handleMemberSubmit);
 
-    // Payments
     document.getElementById('paymentMonthSelect').addEventListener('change', function () {
       selectPaymentMonth(Number(this.value));
     });
@@ -120,7 +135,6 @@
       }
     });
 
-    // Lucky Draw
     document.getElementById('drawMonthSelect').addEventListener('change', function () {
       selectDrawMonth(Number(this.value));
     });
@@ -129,7 +143,6 @@
     document.getElementById('resetDrawBtn').addEventListener('click', handleResetDraw);
     document.getElementById('manualWinnerForm').addEventListener('submit', handleManualWinnerSubmit);
 
-    // Reports
     document.getElementById('reportMonthSelect').addEventListener('change', function () {
       loadReport(Number(this.value));
     });
@@ -138,7 +151,6 @@
     });
     document.getElementById('downloadReportCsvBtn').addEventListener('click', exportReportCsv);
 
-    // Settings & Password
     document.getElementById('settingsForm').addEventListener('submit', handleSettingsSubmit);
     document.getElementById('setTotalMonths').addEventListener('input', function () {
       const count = Math.max(1, Math.min(60, parseInt(this.value, 10) || 17));
@@ -146,7 +158,7 @@
       const existing = Array.from(grid.querySelectorAll('.month-name-input')).map(function (i) { return i.value; });
       const labels = [];
       for (let i = 0; i < count; i++) {
-        labels.push(existing[i] || ('മാസം ' + (i + 1)));
+        labels.push(existing[i] || localizeMonthLabel('Month ' + (i + 1), i + 1));
       }
       grid.innerHTML = labels.map(function (label, idx) {
         return '<div class="form-group">' +
@@ -196,7 +208,7 @@
 
     if (!window.SKApi.isConfigured()) {
       renderSetupNotice(document.getElementById('setupBannerArea'));
-      alertBox.textContent = 'Google Apps Script URL ക്രമീകരിച്ചിട്ടില്ല.';
+      alertBox.textContent = t('connect_backend_msg');
       alertBox.classList.remove('hidden');
       return;
     }
@@ -206,20 +218,20 @@
     const submitBtn = document.getElementById('loginSubmitBtn');
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'പരിശോധിക്കുന്നു...';
+    submitBtn.textContent = t('btn_signing_in');
 
     try {
       await window.SKApi.login(username, password);
       document.getElementById('loginPassword').value = '';
       await loadDashboard();
       showAdminWorkspace();
-      showToast('വിജയകരമായി ലോഗിൻ ചെയ്തു.', 'success');
+      showToast(t('login_success'), 'success');
     } catch (err) {
-      alertBox.textContent = err.message || 'ലോഗിൻ പരാജയപ്പെട്ടു.';
+      alertBox.textContent = err.message || t('login_failed');
       alertBox.classList.remove('hidden');
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'ലോഗിൻ ചെയ്യുക (Sign In)';
+      submitBtn.textContent = t('btn_sign_in');
     }
   }
 
@@ -227,7 +239,7 @@
     await window.SKApi.logout();
     state.admin = null;
     showLoginScreen();
-    showToast('ലോഗൗട്ട് ചെയ്തു.', 'info');
+    showToast(t('logout_done'), 'info');
   }
 
   async function loadDashboard(monthOverride) {
@@ -262,7 +274,7 @@
         showLoginScreen();
         showToast(err.message, 'error');
       } else {
-        showToast(err.message || 'ഡാറ്റ ലോഡ് ചെയ്യാനായില്ല.', 'error');
+        showToast(err.message || t('load_failed'), 'error');
       }
       throw err;
     }
@@ -294,7 +306,7 @@
     const rawNames = (state.settings && state.settings.monthNames) || window.SK_CONFIG.DEFAULT_MONTH_NAMES;
     const monthNames = [];
     for (let i = 0; i < totalMonths; i++) {
-      monthNames.push(rawNames[i] || ('മാസം ' + (i + 1)));
+      monthNames.push(localizeMonthLabel(rawNames[i] || ('Month ' + (i + 1)), i + 1));
     }
     const selects = [
       { id: 'paymentMonthSelect', val: state.selectedMonth },
@@ -312,7 +324,6 @@
       }).join('');
     });
 
-    // Payment 12-month pill strip
     const completedSet = {};
     state.drawHistory.forEach(function (d) {
       if (d.status === 'COMPLETED') completedSet[d.monthNumber] = true;
@@ -334,30 +345,28 @@
     });
   }
 
-  /* ==========================================================================
-     Dashboard Overview
-     ========================================================================== */
   function renderDashboardOverview() {
     const k = state.kpis;
     if (!k) return;
 
+    const curLabel = localizeMonthLabel(k.currentMonthLabel, k.currentMonth);
     document.getElementById('dashTotalMembers').textContent = k.totalMembers;
     document.getElementById('dashTotalCollected').textContent = formatINR(k.totalCollectedAmount);
-    document.getElementById('dashPaidRecordsSub').textContent = k.totalPaidRecords + ' പേയ്മെന്റുകൾ';
+    document.getElementById('dashPaidRecordsSub').textContent = t('dash_paid_records', { count: k.totalPaidRecords });
     document.getElementById('dashTotalPending').textContent = k.totalPendingCount;
-    document.getElementById('dashCurrentMonthTitle').textContent = (k.currentMonthLabel || 'നടപ്പ് മാസം') + ' (Paid / Pending)';
-    document.getElementById('dashCurrentMonthStats').textContent = k.currentMonthPaidCount + ' Paid / ' + k.currentMonthPendingCount + ' Pending';
-    document.getElementById('dashCurrentMonthAmount').textContent = formatINR(k.currentMonthCollectedAmount) + ' ലഭിച്ചു';
+    document.getElementById('dashCurrentMonthTitle').textContent = curLabel + ' (Paid / Pending)';
+    document.getElementById('dashCurrentMonthStats').textContent = k.currentMonthPaidCount + ' ' + t('badge_paid') + ' / ' + k.currentMonthPendingCount + ' ' + t('badge_pending');
+    document.getElementById('dashCurrentMonthAmount').textContent = t('dash_month_stats_sub', { amount: formatINR(k.currentMonthCollectedAmount) });
     const totalMonths = Math.max(1, Number((state.settings && state.settings.totalMonths) || 17));
     document.getElementById('dashDrawsCompleted').textContent = k.drawsCompleted + ' / ' + totalMonths;
 
     const recentDrawsBody = document.getElementById('dashRecentDrawsBody');
     const completed = state.drawHistory.filter(function (d) { return d.status === 'COMPLETED'; }).slice(0, 6);
     recentDrawsBody.innerHTML = completed.length === 0
-      ? '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">നറുക്കെടുപ്പുകൾ ഒന്നും നടന്നിട്ടില്ല.</td></tr>'
+      ? '<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('no_draws_yet')) + '</td></tr>'
       : completed.map(function (d) {
           return '<tr>' +
-            '<td><strong>' + escapeHtml(d.monthLabel) + '</strong></td>' +
+            '<td><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
             '<td>' + escapeHtml(d.winnerName) + ' <span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></td>' +
             '<td><span class="badge badge-paid">COMPLETED</span></td>' +
           '</tr>';
@@ -366,7 +375,7 @@
     const auditList = document.getElementById('dashRecentAuditList');
     const logs = state.auditLogs.slice(0, 8);
     auditList.innerHTML = logs.length === 0
-      ? '<p style="color:var(--text-muted);">ലോഗുകൾ ഇല്ല.</p>'
+      ? '<p style="color:var(--text-muted);">' + escapeHtml(t('no_logs')) + '</p>'
       : logs.map(function (l) {
           return '<div class="member-status-item">' +
             '<div>' +
@@ -378,9 +387,6 @@
         }).join('');
   }
 
-  /* ==========================================================================
-     Member Management
-     ========================================================================== */
   function renderMembersTable() {
     const query = (document.getElementById('memberSearchInput').value || '').trim().toLowerCase();
     const filtered = state.members.filter(function (m) {
@@ -390,12 +396,11 @@
         String(m.phone).toLowerCase().indexOf(query) !== -1;
     });
 
-    document.getElementById('membersCountText').textContent =
-      'ആകെ അംഗങ്ങൾ: ' + state.members.length + ' (അംഗസംഖ്യയ്ക്ക് പരിധിയില്ല)';
+    document.getElementById('membersCountText').textContent = t('members_count_text', { count: state.members.length });
 
     const tbody = document.getElementById('membersTableBody');
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">അംഗങ്ങളെ കണ്ടെത്തിയില്ല.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">' + escapeHtml(t('no_members_found')) + '</td></tr>';
       return;
     }
 
@@ -407,8 +412,8 @@
         '<td>' + escapeHtml(m.address || '-') + '</td>' +
         '<td>' +
           '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="btn btn-outline btn-sm" data-edit-member="' + escapeHtml(m.memberId) + '">എഡിറ്റ്</button>' +
-            '<button type="button" class="btn btn-danger btn-sm" data-delete-member="' + escapeHtml(m.memberId) + '">നീക്കം ചെയ്യുക</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-edit-member="' + escapeHtml(m.memberId) + '">' + escapeHtml(t('btn_edit')) + '</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" data-delete-member="' + escapeHtml(m.memberId) + '">' + escapeHtml(t('btn_delete')) + '</button>' +
           '</div>' +
         '</td>' +
       '</tr>';
@@ -437,20 +442,20 @@
     const addrInp = document.getElementById('memberAddressInput');
 
     if (mode === 'edit' && member) {
-      document.getElementById('memberModalTitle').textContent = 'അംഗത്തിന്റെ വിവരങ്ങൾ എഡിറ്റ് ചെയ്യുക';
+      document.getElementById('memberModalTitle').textContent = t('modal_edit_member');
       idInp.value = member.memberId;
       idInp.readOnly = true;
       idInp.style.background = 'var(--bg-subtle)';
-      document.getElementById('memberIdHint').textContent = 'അക്കൗണ്ട് സുരക്ഷയ്ക്കായി Member ID മാറ്റാനാവില്ല.';
+      document.getElementById('memberIdHint').textContent = t('hint_member_id_edit');
       nameInp.value = member.name;
       phoneInp.value = member.phone;
       addrInp.value = member.address || '';
     } else {
-      document.getElementById('memberModalTitle').textContent = 'പുതിയ അംഗത്തെ ചേർക്കുക';
+      document.getElementById('memberModalTitle').textContent = t('modal_add_member');
       idInp.value = '';
       idInp.readOnly = false;
       idInp.style.background = '';
-      document.getElementById('memberIdHint').textContent = 'തനതായ ID നൽകുക (ഉദാ: SK-001) അല്ലെങ്കിൽ ഓട്ടോ-ജനറേറ്റ് ആകാൻ ഒഴിച്ചിടുക.';
+      document.getElementById('memberIdHint').textContent = t('hint_member_id_add');
       nameInp.value = '';
       phoneInp.value = '';
       addrInp.value = '';
@@ -476,15 +481,15 @@
     try {
       if (mode === 'edit') {
         await window.SKApi.updateMember(payload);
-        showToast('അംഗത്തിന്റെ വിവരങ്ങൾ അപ്ഡേറ്റ് ചെയ്തു.', 'success');
+        showToast(t('member_updated'), 'success');
       } else {
         await window.SKApi.addMember(payload);
-        showToast('പുതിയ അംഗത്തെ വിജയകരമായി ചേർത്തു.', 'success');
+        showToast(t('member_added'), 'success');
       }
       closeModal('memberModal');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'സേവ് ചെയ്യുന്നതിൽ പിശക്.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -495,25 +500,25 @@
     if (!member) return;
 
     const confirmed = await confirmDialog({
-      title: 'അംഗത്തെ നീക്കം ചെയ്യണോ?',
-      message: '"' + member.name + '" (' + member.memberId + ') എന്ന അംഗത്തെയും അവരുടെ പേയ്മെന്റ് രേഖകളെയും നീക്കം ചെയ്യാൻ ഉറപ്പാണോ? (മുൻപ് നേടിയ നറുക്കെടുപ്പ് ചരിത്രം സുരക്ഷിതമായി നിലനിൽക്കും).',
-      confirmText: 'അതെ, നീക്കം ചെയ്യുക (Delete)',
+      title: t('delete_member_title'),
+      message: t('delete_member_msg', { name: member.name, id: member.memberId }),
+      confirmText: t('btn_confirm_delete'),
       danger: true
     });
     if (!confirmed) return;
 
     try {
       await window.SKApi.deleteMember(memberId);
-      showToast('അംഗത്തെ നീക്കം ചെയ്തു.', 'success');
+      showToast(t('member_deleted'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'നീക്കം ചെയ്യാനായില്ല.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
   function exportMembersCsv() {
     if (state.members.length === 0) {
-      showToast('എക്സ്പോർട്ട് ചെയ്യാൻ അംഗങ്ങളില്ല.', 'error');
+      showToast(t('no_members_export'), 'error');
       return;
     }
     const headers = ['Member ID', 'Name', 'Phone', 'Address', 'Status', 'Joined At'];
@@ -523,9 +528,6 @@
     downloadCSV('skssf-athippaly-members.csv', headers, rows);
   }
 
-  /* ==========================================================================
-     Monthly Payment Management (12 Months)
-     ========================================================================== */
   async function selectPaymentMonth(monthNumber) {
     state.selectedMonth = monthNumber;
     populateMonthSelectors();
@@ -534,7 +536,7 @@
       state.monthPayments = mp;
       renderPaymentsView();
     } catch (err) {
-      showToast(err.message || 'മാസത്തെ അടവുകൾ ലോഡ് ചെയ്യാനായില്ല.', 'error');
+      showToast(err.message || t('load_failed'), 'error');
     }
   }
 
@@ -542,11 +544,11 @@
     const mp = state.monthPayments;
     if (!mp) return;
 
-    document.getElementById('paySummaryPaid').textContent = 'PAID: ' + mp.paidMembers.length;
-    document.getElementById('paySummaryPending').textContent = 'PENDING: ' + mp.pendingMembers.length;
-    document.getElementById('paySummaryCollected').textContent = 'ലഭിച്ച തുക: ' + formatINR(mp.collectedAmount);
-    document.getElementById('adminPaidListBadge').textContent = mp.paidMembers.length + ' പേർ';
-    document.getElementById('adminPendingListBadge').textContent = mp.pendingMembers.length + ' പേർ';
+    document.getElementById('paySummaryPaid').textContent = t('badge_paid') + ': ' + mp.paidMembers.length;
+    document.getElementById('paySummaryPending').textContent = t('badge_pending') + ': ' + mp.pendingMembers.length;
+    document.getElementById('paySummaryCollected').textContent = t('pay_collected_badge', { amount: formatINR(mp.collectedAmount) });
+    document.getElementById('adminPaidListBadge').textContent = t('people_count', { count: mp.paidMembers.length });
+    document.getElementById('adminPendingListBadge').textContent = t('people_count', { count: mp.pendingMembers.length });
 
     const query = (document.getElementById('paymentSearchInput').value || '').trim().toLowerCase();
     const rows = mp.allMembers.filter(function (row) {
@@ -557,13 +559,13 @@
 
     const tbody = document.getElementById('paymentsTableBody');
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">അംഗങ്ങളെ കണ്ടെത്തിയില്ല.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">' + escapeHtml(t('no_members_found')) + '</td></tr>';
     } else {
       tbody.innerHTML = rows.map(function (r) {
         const isPaid = r.status === 'PAID';
         const statusBadge = isPaid
-          ? '<span class="badge badge-paid"><span class="dot dot-green"></span> PAID</span>'
-          : '<span class="badge badge-pending"><span class="dot dot-red"></span> PENDING</span>';
+          ? '<span class="badge badge-paid"><span class="dot dot-green"></span> ' + escapeHtml(t('badge_paid')) + '</span>'
+          : '<span class="badge badge-pending"><span class="dot dot-red"></span> ' + escapeHtml(t('badge_pending')) + '</span>';
 
         return '<tr>' +
           '<td><span class="badge badge-blue">' + escapeHtml(r.memberId) + '</span></td>' +
@@ -575,9 +577,9 @@
           '<td>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
               (isPaid
-                ? '<button type="button" class="btn btn-outline btn-sm" data-edit-pay="' + escapeHtml(r.memberId) + '">എഡിറ്റ്</button>'
-                : '<button type="button" class="btn btn-success btn-sm" data-quick-paid="' + escapeHtml(r.memberId) + '">PAID ആക്കുക</button>' +
-                  '<button type="button" class="btn btn-outline btn-sm" data-edit-pay="' + escapeHtml(r.memberId) + '">വിശദമായി</button>') +
+                ? '<button type="button" class="btn btn-outline btn-sm" data-edit-pay="' + escapeHtml(r.memberId) + '">' + escapeHtml(t('btn_edit')) + '</button>'
+                : '<button type="button" class="btn btn-success btn-sm" data-quick-paid="' + escapeHtml(r.memberId) + '">' + escapeHtml(t('btn_mark_paid')) + '</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" data-edit-pay="' + escapeHtml(r.memberId) + '">' + escapeHtml(t('btn_details')) + '</button>') +
             '</div>' +
           '</td>' +
         '</tr>';
@@ -596,31 +598,29 @@
       });
     }
 
-    // Auto-generated PAID MEMBERS LIST
     const paidListEl = document.getElementById('adminPaidMembersList');
     paidListEl.innerHTML = mp.paidMembers.length === 0
-      ? '<p style="color:var(--text-muted);margin:8px 0;">ഈ മാസം ഇതുവരെ ആരും പണമടച്ചിട്ടില്ല.</p>'
+      ? '<p style="color:var(--text-muted);margin:8px 0;">' + escapeHtml(t('no_paid_this_month')) + '</p>'
       : mp.paidMembers.map(function (m) {
           return '<div class="member-status-item paid">' +
             '<div>' +
               '<strong>' + escapeHtml(m.name) + '</strong> <span style="font-size:12px;color:var(--text-muted);">(' + escapeHtml(m.memberId) + ')</span><br>' +
-              '<span style="font-size:12px;color:var(--sk-green-dark);">' + formatINR(m.amount) + ' • ' + escapeHtml(m.paymentDate || '') + (m.reference ? ' • ' + escapeHtml(m.reference) : '') + '</span>' +
+              '<span style="font-size:12px;color:var(--sk-green);">' + formatINR(m.amount) + ' • ' + escapeHtml(m.paymentDate || '') + (m.reference ? ' • ' + escapeHtml(m.reference) : '') + '</span>' +
             '</div>' +
-            '<span class="badge badge-paid">PAID</span>' +
+            '<span class="badge badge-paid">' + escapeHtml(t('badge_paid')) + '</span>' +
           '</div>';
         }).join('');
 
-    // Auto-generated PENDING MEMBERS LIST
     const pendingListEl = document.getElementById('adminPendingMembersList');
     pendingListEl.innerHTML = mp.pendingMembers.length === 0
-      ? '<p style="color:var(--sk-green-dark);font-weight:700;margin:8px 0;">എല്ലാ അംഗങ്ങളും പണമടച്ചു കഴിഞ്ഞു!</p>'
+      ? '<p style="color:var(--sk-green);font-weight:700;margin:8px 0;">' + escapeHtml(t('no_pending_this_month')) + '</p>'
       : mp.pendingMembers.map(function (m) {
           return '<div class="member-status-item pending">' +
             '<div>' +
               '<strong>' + escapeHtml(m.name) + '</strong> <span style="font-size:12px;color:var(--text-muted);">(' + escapeHtml(m.memberId) + ')</span><br>' +
               '<span style="font-size:12px;color:var(--text-muted);">' + escapeHtml(m.phone) + '</span>' +
             '</div>' +
-            '<button type="button" class="btn btn-success btn-sm" data-pending-mark-paid="' + escapeHtml(m.memberId) + '">PAID</button>' +
+            '<button type="button" class="btn btn-success btn-sm" data-pending-mark-paid="' + escapeHtml(m.memberId) + '">' + escapeHtml(t('badge_paid')) + '</button>' +
           '</div>';
         }).join('');
 
@@ -630,10 +630,9 @@
       });
     });
 
-    // Monthly Payment History
     const histBody = document.getElementById('monthPaymentHistoryBody');
     histBody.innerHTML = (!mp.paymentHistory || mp.paymentHistory.length === 0)
-      ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">ഈ മാസത്തെ അടവ് ചരിത്രം ലഭ്യമല്ല.</td></tr>'
+      ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">' + escapeHtml(t('no_pay_history')) + '</td></tr>'
       : mp.paymentHistory.map(function (h) {
           return '<tr>' +
             '<td><strong>' + escapeHtml(h.memberName) + '</strong> (' + escapeHtml(h.memberId) + ')</td>' +
@@ -655,7 +654,7 @@
     document.getElementById('payMonthInput').value = mp.monthNumber;
     document.getElementById('payMemberIdInput').value = row.memberId;
     document.getElementById('payMemberDisplayName').textContent = row.name + ' (' + row.memberId + ')';
-    document.getElementById('payMonthDisplayLabel').textContent = mp.monthLabel;
+    document.getElementById('payMonthDisplayLabel').textContent = localizeMonthLabel(mp.monthLabel, mp.monthNumber);
 
     const status = presetPaid ? 'PAID' : row.status;
     document.getElementById('payStatusInput').value = status;
@@ -681,10 +680,10 @@
         reference: 'Marked Paid'
       });
       state.monthPayments = updated;
-      showToast('പേയ്മെന്റ് PAID ആയി രേഖപ്പെടുത്തി.', 'success');
+      showToast(t('payment_marked_paid'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'അടവ് രേഖപ്പെടുത്താനായില്ല.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
@@ -705,10 +704,10 @@
       const updated = await window.SKApi.savePayment(payload);
       state.monthPayments = updated;
       closeModal('paymentModal');
-      showToast('അടവ് വിവരങ്ങൾ സേവ് ചെയ്തു.', 'success');
+      showToast(t('payment_saved'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'അപ്ഡേറ്റ് പരാജയപ്പെട്ടു.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -717,19 +716,17 @@
   function exportMonthPaymentsCsv() {
     const mp = state.monthPayments;
     if (!mp || mp.allMembers.length === 0) {
-      showToast('എക്സ്പോർട്ട് ചെയ്യാൻ വിവരങ്ങളില്ല.', 'error');
+      showToast(t('no_data_export'), 'error');
       return;
     }
     const headers = ['Month', 'Member ID', 'Name', 'Phone', 'Status', 'Amount (INR)', 'Payment Date', 'Reference'];
+    const mLabel = localizeMonthLabel(mp.monthLabel, mp.monthNumber);
     const rows = mp.allMembers.map(function (r) {
-      return [mp.monthLabel, r.memberId, r.name, r.phone, r.status, r.amount, r.paymentDate, r.reference];
+      return [mLabel, r.memberId, r.name, r.phone, r.status, r.amount, r.paymentDate, r.reference];
     });
     downloadCSV('skssf-payments-month-' + mp.monthNumber + '.csv', headers, rows);
   }
 
-  /* ==========================================================================
-     Configurable Monthly Lucky Draw System
-     ========================================================================== */
   async function selectDrawMonth(monthNumber) {
     state.drawMonth = monthNumber;
     populateMonthSelectors();
@@ -741,7 +738,7 @@
       state.drawMonthPayments = await window.SKApi.getMonthPayments(state.drawMonth);
       renderDrawTab();
     } catch (err) {
-      showToast(err.message || 'നറുക്കെടുപ്പ് വിവരങ്ങൾ ലഭിച്ചില്ല.', 'error');
+      showToast(err.message || t('load_failed'), 'error');
     }
   }
 
@@ -749,6 +746,7 @@
     const mp = state.drawMonthPayments;
     if (!mp || !state.settings) return;
 
+    const mLabel = localizeMonthLabel(mp.monthLabel, mp.monthNumber);
     const completedDraw = state.drawHistory.find(function (d) {
       return Number(d.monthNumber) === state.drawMonth && d.status === 'COMPLETED';
     });
@@ -769,16 +767,16 @@
     });
     const basePool = activeRule === 'ALL_MEMBERS' ? state.members : mp.paidMembers;
     const eligible = basePool.filter(function (m) { return !pastWinnerIds[m.memberId]; });
-    document.getElementById('drawActiveRuleDisplay').textContent = formatEligibilityRule(activeRule) + ' • മുൻ വിജയികളെ ഒഴിവാക്കി';
+    document.getElementById('drawActiveRuleDisplay').textContent = formatEligibilityRule(activeRule) + ' • ' + t('draw_excluding_past');
     document.getElementById('drawEligibleCountText').textContent =
-      'യോഗ്യരായ അംഗങ്ങൾ: ' + eligible.length + ' (ആകെ അംഗങ്ങൾ: ' + state.members.length + ')';
+      t('draw_eligible_count', { eligible: eligible.length, total: state.members.length });
 
-    document.getElementById('drawMonthBadge').textContent = mp.monthLabel;
+    document.getElementById('drawMonthBadge').textContent = mLabel;
     document.getElementById('eligiblePoolCount').textContent = eligible.length;
 
     const poolEl = document.getElementById('eligiblePoolList');
     poolEl.innerHTML = eligible.length === 0
-      ? '<span class="badge badge-pending">ഈ നിയമപ്രകാരം യോഗ്യരായ അംഗങ്ങളില്ല.</span>'
+      ? '<span class="badge badge-pending">' + escapeHtml(t('no_eligible_badge')) + '</span>'
       : eligible.map(function (m) {
           return '<span class="badge badge-blue">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</span>';
         }).join('');
@@ -793,19 +791,20 @@
 
     if (completedDraw) {
       drum.className = 'draw-drum winner-revealed';
-      drumLabel.textContent = 'നറുക്കെടുപ്പ് പൂർത്തിയായി (OFFICIAL WINNER)';
+      drumLabel.textContent = t('draw_official_winner');
       drumName.textContent = completedDraw.winnerName;
       drumId.textContent = 'ID: ' + completedDraw.winnerMemberId;
-      meta.innerHTML =
-        'തീയതി &amp; സമയം: <strong>' + escapeHtml(completedDraw.drawDateTime) + '</strong> • ' +
-        'യോഗ്യർ: <strong>' + completedDraw.eligibleCount + '</strong> • ' +
-        'നടത്തിയത്: <strong>' + escapeHtml(completedDraw.conductedBy) + '</strong>';
+      meta.innerHTML = t('draw_meta_line', {
+        dt: escapeHtml(completedDraw.drawDateTime),
+        count: completedDraw.eligibleCount,
+        by: escapeHtml(completedDraw.conductedBy)
+      });
       startBtn.classList.add('hidden');
       resetBtn.classList.remove('hidden');
     } else if (!state.isDrawing) {
       drum.className = 'draw-drum';
-      drumLabel.textContent = 'നറുക്കെടുപ്പിന് തയ്യാർ';
-      drumName.textContent = eligible.length > 0 ? eligible.length + ' അംഗങ്ങൾ തയ്യാർ' : 'യോഗ്യരായ അംഗങ്ങളില്ല';
+      drumLabel.textContent = t('draw_ready_label');
+      drumName.textContent = eligible.length > 0 ? t('draw_ready_count', { count: eligible.length }) : t('draw_none_eligible');
       drumId.textContent = formatEligibilityRule(activeRule);
       meta.textContent = '';
       startBtn.classList.remove('hidden');
@@ -813,36 +812,34 @@
       resetBtn.classList.add('hidden');
     }
 
-    // Manual Winner Card (visible only when selected month is not yet drawn)
     const manualCard = document.getElementById('manualWinnerCard');
     const manualSelect = document.getElementById('manualWinnerSelect');
     if (manualCard && manualSelect) {
       manualCard.classList.toggle('hidden', Boolean(completedDraw));
       manualSelect.innerHTML = state.members.length === 0
-        ? '<option value="">ആദ്യം അംഗങ്ങളെ ചേർക്കുക</option>'
+        ? '<option value="">' + escapeHtml(t('opt_add_members_first')) + '</option>'
         : state.members.map(function (m) {
             return '<option value="' + escapeHtml(m.memberId) + '">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</option>';
           }).join('');
       document.getElementById('saveManualWinnerBtn').disabled = state.members.length === 0;
     }
 
-    // Draw History & Audit Table
     const histBody = document.getElementById('adminDrawHistoryBody');
     histBody.innerHTML = state.drawHistory.length === 0
-      ? '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">ഇതുവരെ നറുക്കെടുപ്പുകൾ നടന്നിട്ടില്ല.</td></tr>'
+      ? '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">' + escapeHtml(t('no_draws_yet')) + '</td></tr>'
       : state.drawHistory.map(function (d) {
           const isReset = d.status === 'RESET';
           const statusCell = isReset
             ? '<span class="badge badge-pending">RESET</span><div class="form-hint">' + escapeHtml(d.resetReason) + ' (' + escapeHtml(d.resetBy) + ')</div>'
             : '<span class="badge badge-paid">COMPLETED</span>';
           return '<tr class="' + (!isReset ? 'row-highlight' : '') + '">' +
-            '<td><strong>' + escapeHtml(d.monthLabel) + '</strong></td>' +
+            '<td><strong>' + escapeHtml(localizeMonthLabel(d.monthLabel, d.monthNumber)) + '</strong></td>' +
             '<td><strong>' + escapeHtml(d.winnerName) + '</strong></td>' +
             '<td><span class="badge badge-blue">' + escapeHtml(d.winnerMemberId) + '</span></td>' +
             '<td>' + escapeHtml(d.drawDateTime) + '</td>' +
             '<td>' + escapeHtml(d.eligibilityRule) + ' (' + d.eligibleCount + ')</td>' +
             '<td>' + statusCell + '</td>' +
-            '<td><button type="button" class="btn btn-danger btn-sm" data-delete-draw="' + escapeHtml(d.drawId) + '">നീക്കം ചെയ്യുക</button></td>' +
+            '<td><button type="button" class="btn btn-danger btn-sm" data-delete-draw="' + escapeHtml(d.drawId) + '">' + escapeHtml(t('btn_delete')) + '</button></td>' +
           '</tr>';
         }).join('');
 
@@ -858,10 +855,10 @@
     try {
       await window.SKApi.updateSettings({ drawEligibilityRule: newRule });
       state.settings.drawEligibilityRule = newRule;
-      showToast('നറുക്കെടുപ്പ് യോഗ്യതാ നിയമം അപ്ഡേറ്റ് ചെയ്തു.', 'success');
+      showToast(t('draw_rule_updated'), 'success');
       renderDrawTab();
     } catch (err) {
-      showToast(err.message || 'നിയമം മാറ്റാനായില്ല.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
@@ -870,16 +867,17 @@
     const rule = document.getElementById('drawRuleSelect').value;
     const mp = state.drawMonthPayments;
     const eligible = rule === 'ALL_MEMBERS' ? state.members : mp.paidMembers;
+    const mLabel = localizeMonthLabel(mp.monthLabel, mp.monthNumber);
 
     if (!eligible || eligible.length === 0) {
-      showToast('നറുക്കെടുപ്പിന് യോഗ്യരായ അംഗങ്ങളില്ല.', 'error');
+      showToast(t('draw_none_eligible'), 'error');
       return;
     }
 
     const ok = await confirmDialog({
-      title: mp.monthLabel + ' — നറുക്കെടുപ്പ് സ്ഥിരീകരണം',
-      message: 'നിയമം: ' + formatEligibilityRule(rule) + ' | യോഗ്യരായ അംഗങ്ങൾ: ' + eligible.length + '. നറുക്കെടുപ്പ് ആരംഭിച്ചാൽ വിജയിയെ സ്വയമേവ സേവ് ചെയ്യുന്നതാണ്. തുടരണോ?',
-      confirmText: 'അതെ, നറുക്കെടുപ്പ് തുടങ്ങുക'
+      title: t('draw_confirm_title', { month: mLabel }),
+      message: t('draw_confirm_msg', { rule: formatEligibilityRule(rule), count: eligible.length }),
+      confirmText: t('draw_confirm_btn')
     });
     if (!ok) return;
 
@@ -893,31 +891,29 @@
 
     startBtn.disabled = true;
     drum.className = 'draw-drum spinning';
-    drumLabel.textContent = 'സുരക്ഷിത റാൻഡം തിരഞ്ഞെടുപ്പ് നടക്കുന്നു...';
+    drumLabel.textContent = t('draw_spinning_label');
     meta.textContent = '';
 
     try {
-      // Server performs authoritative random draw & persists atomically first
       const result = await window.SKApi.runDraw(state.drawMonth, rule);
       const pool = (result.eligibleMembers && result.eligibleMembers.length > 0) ? result.eligibleMembers : eligible;
       const winner = result.drawRecord;
 
-      // Exciting 3.2-second animated shuffle decelerating onto the server-chosen winner
       await runDrawAnimation(pool, winner, drumName, drumId);
 
       drum.className = 'draw-drum winner-revealed';
-      drumLabel.textContent = 'അഭിനന്ദനങ്ങൾ! മാസത്തെ വിജയി (WINNER)';
+      drumLabel.textContent = t('draw_winner_banner');
       drumName.textContent = winner.winnerName;
       drumId.textContent = 'ID: ' + winner.winnerMemberId;
-      meta.innerHTML = 'തീയതി &amp; സമയം: <strong>' + escapeHtml(winner.drawDateTime) + '</strong>';
+      meta.innerHTML = escapeHtml(t('draw_date_time_label')) + ': <strong>' + escapeHtml(winner.drawDateTime) + '</strong>';
 
-      showToast('വിജയി: ' + winner.winnerName + ' (' + winner.winnerMemberId + ')', 'success');
+      showToast(t('draw_winner_toast', { name: winner.winnerName, id: winner.winnerMemberId }), 'success');
       state.isDrawing = false;
       await loadDashboard(state.selectedMonth);
     } catch (err) {
       state.isDrawing = false;
       drum.className = 'draw-drum';
-      showToast(err.message || 'നറുക്കെടുപ്പ് പരാജയപ്പെട്ടു.', 'error');
+      showToast(err.message || t('save_error'), 'error');
       renderDrawTab();
     }
   }
@@ -939,7 +935,6 @@
         nameEl.textContent = pick.name;
         idEl.textContent = 'ID: ' + pick.memberId;
 
-        // Smooth deceleration from 65ms up to 280ms
         const delay = 65 + Math.floor((step / totalSteps) * (step / totalSteps) * 220);
         setTimeout(tick, delay);
       }
@@ -953,16 +948,18 @@
     const memberId = document.getElementById('manualWinnerSelect').value;
     const drawDateTime = document.getElementById('manualDrawDateInput').value.trim();
     if (!memberId) {
-      showToast('ദയവായി ഒരു അംഗത്തെ തിരഞ്ഞെടുക്കുക.', 'error');
+      showToast(t('opt_add_members_first'), 'error');
       return;
     }
 
     const member = state.members.find(function (m) { return m.memberId === memberId; });
     const mp = state.drawMonthPayments;
+    const mLabel = mp ? localizeMonthLabel(mp.monthLabel, mp.monthNumber) : localizeMonthLabel('Month ' + state.drawMonth, state.drawMonth);
+
     const ok = await confirmDialog({
-      title: (mp ? mp.monthLabel : 'മാസം ' + state.drawMonth) + ' — വിജയിയെ സ്ഥിരീകരിക്കുക',
-      message: '"' + (member ? member.name : memberId) + '" (' + memberId + ') എന്ന അംഗത്തെ ഈ മാസത്തെ നറുക്കെടുപ്പ് വിജയിയായി രേഖപ്പെടുത്തണോ?',
-      confirmText: 'അതെ, സേവ് ചെയ്യുക'
+      title: t('manual_confirm_title', { month: mLabel }),
+      message: t('manual_confirm_msg', { name: member ? member.name : memberId, id: memberId }),
+      confirmText: t('btn_confirm_save')
     });
     if (!ok) return;
 
@@ -971,10 +968,10 @@
     try {
       await window.SKApi.recordManualWinner(state.drawMonth, memberId, drawDateTime);
       document.getElementById('manualDrawDateInput').value = '';
-      showToast('വിജയിയെ വിജയകരമായി രേഖപ്പെടുത്തി.', 'success');
+      showToast(t('manual_saved'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'സേവ് ചെയ്യുന്നതിൽ പിശക്.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -984,72 +981,72 @@
     const draw = state.drawHistory.find(function (d) { return d.drawId === drawId; });
     if (!draw) return;
 
+    const mLabel = localizeMonthLabel(draw.monthLabel, draw.monthNumber);
     const ok = await confirmDialog({
-      title: 'നറുക്കെടുപ്പ് വിജയിയെ നീക്കം ചെയ്യണോ?',
-      message: draw.monthLabel + ' വിജയിയായ "' + draw.winnerName + '" (' + draw.winnerMemberId + ') എന്ന രേഖ പൂർണ്ണമായും നീക്കം ചെയ്യാൻ ഉറപ്പാണോ?',
-      confirmText: 'അതെ, നീക്കം ചെയ്യുക (Delete)',
+      title: t('delete_draw_title'),
+      message: t('delete_draw_msg', { month: mLabel, name: draw.winnerName, id: draw.winnerMemberId }),
+      confirmText: t('btn_confirm_delete'),
       danger: true
     });
     if (!ok) return;
 
     try {
       await window.SKApi.deleteDraw(drawId);
-      showToast('നറുക്കെടുപ്പ് രേഖ നീക്കം ചെയ്തു.', 'success');
+      showToast(t('draw_deleted'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'നീക്കം ചെയ്യാനായില്ല.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
   async function handleResetDraw() {
     const mp = state.drawMonthPayments;
+    const mLabel = mp ? localizeMonthLabel(mp.monthLabel, mp.monthNumber) : localizeMonthLabel('Month ' + state.drawMonth, state.drawMonth);
     const reason = await confirmDialog({
-      title: 'നറുക്കെടുപ്പ് റീസെറ്റ് ചെയ്യണോ?',
-      message: (mp ? mp.monthLabel : 'ഈ മാസത്തെ') + ' നറുക്കെടുപ്പ് റീസെറ്റ് ചെയ്താൽ പഴയ രേഖ Audit Log-ൽ RESET ആയി സൂക്ഷിക്കുകയും പുതിയ നറുക്കെടുപ്പിന് അനുമതി നൽകുകയും ചെയ്യും.',
-      confirmText: 'റീസെറ്റ് സ്ഥിരീകരിക്കുക (Reset Draw)',
+      title: t('reset_draw_title'),
+      message: t('reset_draw_msg', { month: mLabel }),
+      confirmText: t('reset_draw_confirm'),
       danger: true,
       requireReason: true,
-      reasonLabel: 'റീസെറ്റ് ചെയ്യാനുള്ള കാരണം (Audit Log-ൽ രേഖപ്പെടുത്തും):',
-      reasonPlaceholder: 'ഉദാ: സാങ്കേതിക പിശക് കാരണം പുനർനറുക്കെടുപ്പ്...'
+      reasonLabel: t('reset_reason_label'),
+      reasonPlaceholder: t('reset_reason_ph')
     });
     if (!reason) return;
 
     try {
       await window.SKApi.resetDraw(state.drawMonth, reason);
-      showToast('നറുക്കെടുപ്പ് റീസെറ്റ് ചെയ്തു. ചരിത്രം Audit Log-ൽ രേഖപ്പെടുത്തി.', 'success');
+      showToast(t('draw_reset_done'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'റീസെറ്റ് പരാജയപ്പെട്ടു.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
-  /* ==========================================================================
-     Monthly Reports (PDF Print & CSV Export)
-     ========================================================================== */
   async function loadReport(monthNumber) {
     state.reportMonth = monthNumber;
     const area = document.getElementById('reportContentArea');
-    area.innerHTML = '<div class="loading-box"><div class="spinner"></div><span>റിപ്പോർട്ട് തയ്യാറാക്കുന്നു...</span></div>';
+    area.innerHTML = '<div class="loading-box"><div class="spinner"></div><span>' + escapeHtml(t('report_preparing')) + '</span></div>';
 
     try {
       const rep = await window.SKApi.getMonthlyReport(monthNumber);
       state.currentReport = rep;
 
+      const mLabel = localizeMonthLabel(rep.monthLabel, rep.monthNumber);
       document.getElementById('printOrgTitle').textContent = rep.organizationName;
-      document.getElementById('printKuriTitle').textContent = rep.kuriTitle + ' (' + rep.kuriYear + ') — മാസാന്ത റിപ്പോർട്ട്';
-      document.getElementById('printMonthBadge').textContent = rep.monthLabel;
-      document.getElementById('printTimestamp').textContent = 'തയ്യാറാക്കിയ സമയം: ' + rep.generatedAt;
+      document.getElementById('printKuriTitle').textContent = t('report_print_sub', { title: localizeKuriTitle(rep.kuriTitle), year: rep.kuriYear });
+      document.getElementById('printMonthBadge').textContent = mLabel;
+      document.getElementById('printTimestamp').textContent = t('report_generated_at', { dt: rep.generatedAt });
 
       const winnerHtml = rep.winner
         ? '<div class="alert alert-success" style="justify-content:space-between;align-items:center;">' +
-            '<div><strong>മാസത്തെ വിജയി: ' + escapeHtml(rep.winner.winnerName) + '</strong> (' + escapeHtml(rep.winner.winnerMemberId) + ')<br>' +
-            '<span style="font-size:12.5px;">തീയതി: ' + escapeHtml(rep.winner.drawDateTime) + ' • നിയമം: ' + escapeHtml(rep.winner.eligibilityRule) + '</span></div>' +
+            '<div><strong>' + escapeHtml(t('report_winner_banner', { name: rep.winner.winnerName })) + '</strong> (' + escapeHtml(rep.winner.winnerMemberId) + ')<br>' +
+            '<span style="font-size:12.5px;">' + escapeHtml(t('col_draw_date')) + ': ' + escapeHtml(rep.winner.drawDateTime) + ' • ' + escapeHtml(t('spotlight_rule')) + ': ' + escapeHtml(rep.winner.eligibilityRule) + '</span></div>' +
             '<span class="badge badge-paid">DRAWN</span>' +
           '</div>'
-        : '<div class="alert alert-info">ഈ മാസത്തെ നറുക്കെടുപ്പ് ഇതുവരെ നടന്നിട്ടില്ല.</div>';
+        : '<div class="alert alert-info">' + escapeHtml(t('report_no_draw')) + '</div>';
 
       const paidRowsHtml = rep.paidMembers.length === 0
-        ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">പണമടച്ച അംഗങ്ങളില്ല.</td></tr>'
+        ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('report_no_paid')) + '</td></tr>'
         : rep.paidMembers.map(function (m) {
             return '<tr>' +
               '<td>' + escapeHtml(m.memberId) + '</td>' +
@@ -1061,7 +1058,7 @@
           }).join('');
 
       const pendingRowsHtml = rep.pendingMembers.length === 0
-        ? '<tr><td colspan="3" style="text-align:center;color:var(--sk-green-dark);font-weight:700;">ബാക്കിയുള്ള അംഗങ്ങളില്ല.</td></tr>'
+        ? '<tr><td colspan="3" style="text-align:center;color:var(--sk-green);font-weight:700;">' + escapeHtml(t('report_no_pending')) + '</td></tr>'
         : rep.pendingMembers.map(function (m) {
             return '<tr>' +
               '<td>' + escapeHtml(m.memberId) + '</td>' +
@@ -1071,7 +1068,7 @@
           }).join('');
 
       const historyRowsHtml = rep.paymentHistory.length === 0
-        ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">പേയ്മെന്റ് ചരിത്രമില്ല.</td></tr>'
+        ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('report_no_history')) + '</td></tr>'
         : rep.paymentHistory.map(function (h) {
             return '<tr>' +
               '<td>' + escapeHtml(h.memberName) + ' (' + escapeHtml(h.memberId) + ')</td>' +
@@ -1084,22 +1081,22 @@
 
       area.innerHTML =
         '<div class="kpi-grid" style="margin-bottom:18px;">' +
-          '<div class="kpi-card"><span class="kpi-label">ആകെ അംഗങ്ങൾ</span><div class="kpi-value">' + rep.totalMembers + '</div></div>' +
-          '<div class="kpi-card kpi-green"><span class="kpi-label">പണമടച്ചവർ (Paid)</span><div class="kpi-value" style="color:var(--sk-green);">' + rep.paidCount + '</div></div>' +
-          '<div class="kpi-card kpi-red"><span class="kpi-label">ബാക്കിയുള്ളവർ (Pending)</span><div class="kpi-value" style="color:var(--sk-red);">' + rep.pendingCount + '</div></div>' +
-          '<div class="kpi-card kpi-green"><span class="kpi-label">ആകെ ലഭിച്ച തുക</span><div class="kpi-value" style="color:var(--sk-green);">' + formatINR(rep.totalCollectedAmount) + '</div></div>' +
+          '<div class="kpi-card"><span class="kpi-label">' + escapeHtml(t('kpi_total_members')) + '</span><div class="kpi-value">' + rep.totalMembers + '</div></div>' +
+          '<div class="kpi-card kpi-green"><span class="kpi-label">' + escapeHtml(t('col_paid')) + ' (PAID)</span><div class="kpi-value" style="color:var(--sk-green);">' + rep.paidCount + '</div></div>' +
+          '<div class="kpi-card kpi-red"><span class="kpi-label">' + escapeHtml(t('col_pending')) + ' (PENDING)</span><div class="kpi-value" style="color:var(--sk-red);">' + rep.pendingCount + '</div></div>' +
+          '<div class="kpi-card kpi-green"><span class="kpi-label">' + escapeHtml(t('dash_total_collected')) + '</span><div class="kpi-value" style="color:var(--sk-green);">' + formatINR(rep.totalCollectedAmount) + '</div></div>' +
         '</div>' +
         winnerHtml +
         '<div class="grid-2" style="margin-bottom:18px;">' +
-          '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-green-dark);">പണമടച്ച അംഗങ്ങൾ (' + rep.paidCount + ')</h3></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>പേര്</th><th>തുക</th><th>തീയതി</th><th>റഫറൻസ്</th></tr></thead><tbody>' + paidRowsHtml + '</tbody></table></div>' +
+          '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-green);">' + escapeHtml(t('report_paid_heading', { count: rep.paidCount })) + '</h3></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + paidRowsHtml + '</tbody></table></div>' +
           '</div>' +
-          '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-red-dark);">പണമടയ്ക്കാൻ ബാക്കി (' + rep.pendingCount + ')</h3></div>' +
-            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>പേര്</th><th>ഫോൺ</th></tr></thead><tbody>' + pendingRowsHtml + '</tbody></table></div>' +
+          '<div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--sk-red);">' + escapeHtml(t('report_pending_heading', { count: rep.pendingCount })) + '</h3></div>' +
+            '<div class="table-wrap"><table><thead><tr><th>ID</th><th>' + escapeHtml(t('col_name')) + '</th><th>' + escapeHtml(t('col_phone')) + '</th></tr></thead><tbody>' + pendingRowsHtml + '</tbody></table></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><h3 class="card-title">പേയ്മെന്റ് ചരിത്രം (Payment History)</h3></div>' +
-          '<div class="table-wrap"><table><thead><tr><th>അംഗം</th><th>നില</th><th>തുക</th><th>തീയതി</th><th>റഫറൻസ്</th></tr></thead><tbody>' + historyRowsHtml + '</tbody></table></div>' +
+        '<div class="card"><div class="card-header"><h3 class="card-title">' + escapeHtml(t('report_history_heading')) + '</h3></div>' +
+          '<div class="table-wrap"><table><thead><tr><th>' + escapeHtml(t('col_member')) + '</th><th>' + escapeHtml(t('col_status')) + '</th><th>' + escapeHtml(t('col_amount')) + '</th><th>' + escapeHtml(t('col_date')) + '</th><th>' + escapeHtml(t('col_reference')) + '</th></tr></thead><tbody>' + historyRowsHtml + '</tbody></table></div>' +
         '</div>';
     } catch (err) {
       area.innerHTML = '<div class="alert alert-danger">' + escapeHtml(err.message) + '</div>';
@@ -1109,14 +1106,15 @@
   function exportReportCsv() {
     const rep = state.currentReport;
     if (!rep) {
-      showToast('റിപ്പോർട്ട് ലോഡ് ചെയ്ത ശേഷം ശ്രമിക്കുക.', 'error');
+      showToast(t('report_load_first'), 'error');
       return;
     }
     const headers = ['Report Month', 'Section', 'Member ID', 'Member Name', 'Phone', 'Status', 'Amount (INR)', 'Date', 'Reference'];
     const rows = [];
+    const mLabel = localizeMonthLabel(rep.monthLabel, rep.monthNumber);
 
     rows.push([
-      rep.monthLabel,
+      mLabel,
       'SUMMARY',
       '-',
       'Total Members: ' + rep.totalMembers + ' | Paid: ' + rep.paidCount + ' | Pending: ' + rep.pendingCount,
@@ -1128,18 +1126,15 @@
     ]);
 
     rep.paidMembers.forEach(function (m) {
-      rows.push([rep.monthLabel, 'PAID_LIST', m.memberId, m.name, m.phone, 'PAID', m.amount, m.paymentDate, m.reference]);
+      rows.push([mLabel, 'PAID_LIST', m.memberId, m.name, m.phone, 'PAID', m.amount, m.paymentDate, m.reference]);
     });
     rep.pendingMembers.forEach(function (m) {
-      rows.push([rep.monthLabel, 'PENDING_LIST', m.memberId, m.name, m.phone, 'PENDING', 0, '', '']);
+      rows.push([mLabel, 'PENDING_LIST', m.memberId, m.name, m.phone, 'PENDING', 0, '', '']);
     });
 
     downloadCSV('skssf-report-month-' + rep.monthNumber + '.csv', headers, rows);
   }
 
-  /* ==========================================================================
-     Settings, Password Change & Audit Logs
-     ========================================================================== */
   function renderSettingsAndLogs() {
     const s = state.settings;
     if (s) {
@@ -1161,7 +1156,7 @@
       const rawNames = s.monthNames || window.SK_CONFIG.DEFAULT_MONTH_NAMES;
       const monthNames = [];
       for (let i = 0; i < totalMonths; i++) {
-        monthNames.push(rawNames[i] || ('മാസം ' + (i + 1)));
+        monthNames.push(rawNames[i] || ('Month ' + (i + 1)));
       }
       grid.innerHTML = monthNames.map(function (label, idx) {
         return '<div class="form-group">' +
@@ -1172,7 +1167,7 @@
 
     const logBody = document.getElementById('auditLogsTableBody');
     logBody.innerHTML = state.auditLogs.length === 0
-      ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">ഓഡിറ്റ് ലോഗുകൾ ഇല്ല.</td></tr>'
+      ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('no_logs')) + '</td></tr>'
       : state.auditLogs.map(function (l) {
           return '<tr>' +
             '<td style="white-space:nowrap;font-size:12px;">' + escapeHtml(l.timestamp) + '</td>' +
@@ -1207,10 +1202,10 @@
 
     try {
       await window.SKApi.updateSettings(settingsPayload);
-      showToast('ക്രമീകരണങ്ങൾ വിജയകരമായി സേവ് ചെയ്തു.', 'success');
+      showToast(t('settings_saved'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'സേവ് ചെയ്യുന്നതിൽ പിശക്.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
@@ -1221,23 +1216,20 @@
     const confirmPass = document.getElementById('confirmNewPasswordInput').value;
 
     if (newPassword !== confirmPass) {
-      showToast('പുതിയ പാസ്‌വേഡുകൾ തമ്മിൽ പൊരുത്തപ്പെടുന്നില്ല.', 'error');
+      showToast(t('pass_mismatch'), 'error');
       return;
     }
 
     try {
       await window.SKApi.changePassword(currentPassword, newPassword);
       document.getElementById('changePasswordForm').reset();
-      showToast('പാസ്‌വേഡ് സുരക്ഷിതമായി അപ്ഡേറ്റ് ചെയ്തു.', 'success');
+      showToast(t('pass_updated'), 'success');
       await loadDashboard(state.selectedMonth);
     } catch (err) {
-      showToast(err.message || 'പാസ്‌വേഡ് മാറ്റാനായില്ല.', 'error');
+      showToast(err.message || t('save_error'), 'error');
     }
   }
 
-  /* ==========================================================================
-     Utilities
-     ========================================================================== */
   function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
   }

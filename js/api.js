@@ -77,9 +77,9 @@
      ========================================================================== */
   function loadLocalDb() {
     const defaultMonths = (global.SK_CONFIG && global.SK_CONFIG.DEFAULT_MONTH_NAMES) || [
-      'മാസം 1', 'മാസം 2', 'മാസം 3', 'മാസം 4', 'മാസം 5', 'മാസം 6',
-      'മാസം 7', 'മാസം 8', 'മാസം 9', 'മാസം 10', 'മാസം 11', 'മാസം 12',
-      'മാസം 13', 'മാസം 14', 'മാസം 15', 'മാസം 16', 'മാസം 17'
+      'Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6',
+      'Month 7', 'Month 8', 'Month 9', 'Month 10', 'Month 11', 'Month 12',
+      'Month 13', 'Month 14', 'Month 15', 'Month 16', 'Month 17'
     ];
     let db = null;
     try {
@@ -104,7 +104,7 @@
           }
         ],
         settings: {
-          kuriTitle: 'ഒരു വർഷത്തെ കുറി',
+          kuriTitle: 'One Year Kuri',
           organizationName: 'SKSSF ATHIPPALY UNIT',
           kuriYear: '2026-2027',
           totalMonths: 17,
@@ -112,10 +112,10 @@
           currentMonth: 1,
           drawEligibilityRule: 'ALL_MEMBERS',
           monthNames: defaultMonths.slice(),
-          contactPerson: 'SKSSF അത്തിപ്പള്ളി യൂണിറ്റ് കമ്മിറ്റി',
+          contactPerson: 'SKSSF Athippaly Unit Committee',
           contactPhone: '+91 00000 00000',
           contactEmail: 'skssfathippaly@gmail.com',
-          contactAddress: 'അത്തിപ്പള്ളി, കേരളം',
+          contactAddress: 'Athippaly, Kerala',
           showPublicMemberStatus: true
         },
         auditLogs: []
@@ -306,7 +306,7 @@
       if (!admin) {
         addAudit(db, uname || 'unknown', 'LOGIN_FAILED', 'AUTH', uname, 'Invalid login attempt');
         saveLocalDb(db);
-        const err = new Error('തെറ്റായ യൂസർനെയിം അല്ലെങ്കിൽ പാസ്‌വേഡ് (Default: admin / admin123).');
+        const err = new Error('Invalid username or password (Default: admin / admin123).');
         err.code = 401;
         throw err;
       }
