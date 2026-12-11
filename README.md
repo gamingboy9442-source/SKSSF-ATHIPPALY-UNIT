@@ -111,15 +111,15 @@ Choose either method to create your admin account (stored as an iterated salted 
 
 ## 5. Deploying Online from Your Private GitHub Repository (₹0 Cost)
 
-Your repository includes both a **zero-dependency Node.js full-stack backend** (`server.js` + `render.yaml` + `api/index.js`) and the **Google Apps Script backend** (`backend/Code.gs`).
+Your repository includes both a **zero-dependency Node.js full-stack backend** (`backend/node-server.js` + `render.yaml` + `api/index.js`) and the **Google Apps Script backend** (`backend/Code.gs`).
 
 ### Option 1: Render (Recommended — Keeps GitHub Repo Private + Runs Live Backend)
-1. Push your code to your **Private** GitHub repository (`SKSSF-ATHIPPALY-UNIT`).
+1. Push your code to your GitHub repository (`SKSSF-ATHIPPALY-UNIT`).
 2. Sign in to [Render](https://render.com) with GitHub and click **New → Web Service** (or **Blueprint** using `render.yaml`).
-3. Select your Private repo `SKSSF-ATHIPPALY-UNIT`:
+3. Select your repo `SKSSF-ATHIPPALY-UNIT`:
    - **Runtime:** `Node`
    - **Build Command:** *(leave empty)*
-   - **Start Command:** `node server.js`
+   - **Start Command:** `node backend/node-server.js`
    - **Health Check Path:** `/healthz`
 4. Under **Environment Variables**, set:
    - `ADMIN_USERNAME` (e.g. `admin`)

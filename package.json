@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "SKSSF Athippaly Unit - ഒരു വർഷത്തെ കുറി (One Year Kuri Management Website)",
-  "main": "server.js",
+  "main": "backend/node-server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node backend/node-server.js"
   },
   "engines": {
     "node": ">=18.0.0"

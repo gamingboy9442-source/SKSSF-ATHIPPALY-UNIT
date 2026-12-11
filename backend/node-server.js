@@ -3,24 +3,26 @@
  * Full-Stack Zero-Dependency Node.js Server (Render / Vercel / Localhost)
  *
  * Persistence order:
- *   1. Upstash Redis REST (if UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN env vars are set)
- *   2. Local / Persistent Disk JSON file (DATA_DIR/kuri-db.json, default ./data/kuri-db.json)
+ *   1. Upstash / Vercel KV Redis REST (UPSTASH_REDIS_REST_URL or KV_REST_API_URL)
+ *   2. Local / Persistent Disk JSON file (DATA_DIR/kuri-db.json, or os.tmpdir() on Vercel)
  */
 'use strict';
 
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const ROOT_DIR = __dirname;
+const ROOT_DIR = path.resolve(__dirname, '..');
+const IS_SERVERLESS = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
-  : path.join(ROOT_DIR, 'data');
+  : (IS_SERVERLESS ? path.join(os.tmpdir(), 'skssf-kuri-data') : path.join(ROOT_DIR, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'kuri-db.json');
 
-const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
-const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim().replace(/\/+$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
 const UPSTASH_KEY = process.env.UPSTASH_DB_KEY || 'skssf_athippaly_kuri_db_v1';
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -51,6 +53,7 @@ const BLOCKED_EXACT = new Set([
   '/start-localhost.bat',
   '/readme.md',
   '/.gitignore',
+  '/.nojekyll',
   '/.env'
 ]);
 
@@ -387,7 +390,7 @@ async function dispatchAction(action, payload, clientIp) {
   if (action === 'ping') {
     return {
       service: 'SKSSF Athippaly Unit - Node.js API',
-      persistence: (UPSTASH_URL && UPSTASH_TOKEN) ? 'upstash-redis' : 'json-file',
+      persistence: (UPSTASH_URL && UPSTASH_TOKEN) ? 'upstash-redis' : (IS_SERVERLESS ? 'tmp-json' : 'json-file'),
       timestamp: new Date().toISOString()
     };
   }
@@ -850,12 +853,25 @@ async function dispatchAction(action, payload, clientIp) {
 }
 
 function getClientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
+  const xff = req.headers && req.headers['x-forwarded-for'];
   if (xff) return String(xff).split(',')[0].trim();
   return (req.socket && req.socket.remoteAddress) || 'local';
 }
 
 function readRequestBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return Promise.resolve(req.body);
+    }
+    const text = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
+    if (!text.trim()) return Promise.resolve({});
+    try {
+      return Promise.resolve(JSON.parse(text));
+    } catch (e) {
+      return Promise.reject(createApiError('Invalid JSON payload', 400));
+    }
+  }
+
   return new Promise(function (resolve, reject) {
     let size = 0;
     const chunks = [];
@@ -895,7 +911,7 @@ function sendJson(res, statusCode, obj) {
 }
 
 async function handleApiRequest(req, res) {
-  const parsedUrl = new URL(req.url, 'http://localhost');
+  const parsedUrl = new URL(req.url || '/api', 'http://localhost');
   const method = (req.method || 'GET').toUpperCase();
   const clientIp = getClientIp(req);
 
@@ -993,7 +1009,7 @@ function serveStaticFile(req, res, pathname) {
 
 function createServer() {
   return http.createServer(function (req, res) {
-    const parsedUrl = new URL(req.url, 'http://localhost');
+    const parsedUrl = new URL(req.url || '/', 'http://localhost');
     const pathname = decodeURIComponent(parsedUrl.pathname);
 
     if (pathname === '/healthz') {
