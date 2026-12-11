@@ -11,6 +11,7 @@
   const ADMIN_INFO_KEY = 'skssf_kuri_admin_info';
   const CUSTOM_URL_KEY = 'skssf_kuri_api_url_override';
   const LOCAL_DB_KEY = 'skssf_athippaly_kuri_db_v1';
+  let staticNoBackend = false;
 
   function getEndpointUrl() {
     try {
@@ -21,9 +22,15 @@
       if (fromSession) return fromSession.trim();
     } catch (e) { /* ignore */ }
 
-    return (global.SK_CONFIG && global.SK_CONFIG.APPS_SCRIPT_URL
+    const configured = (global.SK_CONFIG && global.SK_CONFIG.APPS_SCRIPT_URL
       ? global.SK_CONFIG.APPS_SCRIPT_URL.trim()
       : '');
+    if (configured) return configured;
+
+    if (!staticNoBackend && global.location && (global.location.protocol === 'http:' || global.location.protocol === 'https:')) {
+      return '/api';
+    }
+    return '';
   }
 
   function isLocalMode() {
@@ -626,31 +633,45 @@
   }
 
   /* ==========================================================================
-     Remote Google Apps Script HTTP Client (Used when APPS_SCRIPT_URL is set)
+     Remote Backend Client (/api Node.js / Vercel or Google Apps Script URL)
      ========================================================================== */
   async function requestGet(action) {
-    if (isLocalMode()) return localDispatch(action, {});
     const baseUrl = getEndpointUrl();
+    if (!baseUrl) return localDispatch(action, {});
     const sep = baseUrl.indexOf('?') === -1 ? '?' : '&';
     const url = baseUrl + sep + 'action=' + encodeURIComponent(action) + '&_t=' + Date.now();
     const response = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (baseUrl === '/api' && !isJsonContent(response)) {
+      staticNoBackend = true;
+      return localDispatch(action, {});
+    }
     return parseApiResponse(response);
   }
 
   async function requestPost(action, payload) {
-    if (isLocalMode()) return localDispatch(action, payload);
     const baseUrl = getEndpointUrl();
+    if (!baseUrl) return localDispatch(action, payload);
     const body = Object.assign({}, payload || {}, { action: action });
     const token = getToken();
     if (token && !body.token) body.token = token;
 
+    const isSameOriginApi = baseUrl === '/api';
     const response = await fetch(baseUrl, {
       method: 'POST',
       redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': isSameOriginApi ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
     });
+    if (isSameOriginApi && !isJsonContent(response)) {
+      staticNoBackend = true;
+      return localDispatch(action, payload);
+    }
     return parseApiResponse(response);
+  }
+
+  function isJsonContent(response) {
+    const ct = (response.headers && response.headers.get('content-type')) || '';
+    return ct.toLowerCase().indexOf('application/json') !== -1;
   }
 
   async function parseApiResponse(response) {

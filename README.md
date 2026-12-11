@@ -109,12 +109,27 @@ Choose either method to create your admin account (stored as an iterated salted 
 
 ---
 
-## 5. Deploying the Website at ₹0 Cost
+## 5. Deploying Online from Your Private GitHub Repository (₹0 Cost)
 
-You can host all frontend files (`index.html`, `winners.html`, `admin.html`, `assets/`, `css/`, `js/`) completely free with HTTPS on any static host:
+Your repository includes both a **zero-dependency Node.js full-stack backend** (`server.js` + `render.yaml` + `api/index.js`) and the **Google Apps Script backend** (`backend/Code.gs`).
 
-- **GitHub Pages (₹0):** Push this folder to a GitHub repository → *Settings → Pages → Deploy from branch (`main` / root)*.
-- **Cloudflare Pages / Netlify / Vercel (₹0):** Drag and drop or connect your Git repository; no build step required (pure HTML5/CSS3/JS).
+### Option 1: Render (Recommended — Keeps GitHub Repo Private + Runs Live Backend)
+1. Push your code to your **Private** GitHub repository (`SKSSF-ATHIPPALY-UNIT`).
+2. Sign in to [Render](https://render.com) with GitHub and click **New → Web Service** (or **Blueprint** using `render.yaml`).
+3. Select your Private repo `SKSSF-ATHIPPALY-UNIT`:
+   - **Runtime:** `Node`
+   - **Build Command:** *(leave empty)*
+   - **Start Command:** `node server.js`
+   - **Health Check Path:** `/healthz`
+4. Under **Environment Variables**, set:
+   - `ADMIN_USERNAME` (e.g. `admin`)
+   - `ADMIN_PASSWORD` (strong password for initial database setup)
+   - *(Important for Free Tier Persistence)*: Render's free web service filesystem resets on sleep/redeploy unless you attach a Render Disk (`DATA_DIR=/var/data`) **or** connect a free [Upstash Redis](https://upstash.com) database (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`) **or** paste your Google Apps Script URL into `js/config.js`.
+
+### Option 2: Vercel / Cloudflare Pages (Private GitHub Repo)
+- **Vercel:** Import the Private repo in [Vercel](https://vercel.com); `vercel.json` routes `/api` to `api/index.js`. Set `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` (or `APPS_SCRIPT_URL` in `js/config.js`) for permanent database storage across serverless invocations.
+- **Cloudflare Pages:** Connect the Private repo with build command empty and output directory `/`, paired with your deployed Google Apps Script URL in `js/config.js`.
+- **GitHub Pages:** Requires making the repository **Public** (*Settings → Pages → `main` / `/root`*), paired with `APPS_SCRIPT_URL` in `js/config.js`.
 
 ---
 
