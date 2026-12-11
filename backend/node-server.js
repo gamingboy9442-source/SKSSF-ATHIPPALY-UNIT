@@ -102,6 +102,7 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.ico': 'image/x-icon'
 };
 
@@ -1230,9 +1231,6 @@ async function handleApiRequest(req, res) {
 
 function serveStaticFile(req, res, pathname) {
   let normalized = pathname === '/' ? '/index.html' : pathname;
-  if (normalized === '/favicon.ico') {
-    normalized = '/assets/skssf-flag.svg';
-  }
   const lower = normalized.toLowerCase();
 
   for (let i = 0; i < BLOCKED_PREFIXES.length; i++) {
