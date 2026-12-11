@@ -1,6 +1,6 @@
 -- SKSSF ATHIPPALY UNIT – One Year Kuri
 -- Supabase Persistent Database Schema
--- Paste and run this once in Supabase Dashboard -> SQL Editor (New Query -> Run).
+-- Already applied to project dxgmoaejogyayoablsuw via migration 20261211162411_init_kuri_store.
 
 CREATE TABLE IF NOT EXISTS public.kuri_store (
   id TEXT PRIMARY KEY,
@@ -10,7 +10,12 @@ CREATE TABLE IF NOT EXISTS public.kuri_store (
 
 ALTER TABLE public.kuri_store ENABLE ROW LEVEL SECURITY;
 
--- Prevent direct public / sb_publishable access to member phones, payment notes, and admin hashes.
--- The Vercel backend accesses this table using SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY.
 REVOKE ALL ON TABLE public.kuri_store FROM anon, authenticated;
 GRANT ALL ON TABLE public.kuri_store TO service_role;
+
+CREATE POLICY kuri_store_deny_client_access
+  ON public.kuri_store
+  FOR ALL
+  TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
