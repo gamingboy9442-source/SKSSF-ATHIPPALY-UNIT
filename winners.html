@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>മുൻ മാസങ്ങളിലെ വിജയികൾ – SKSSF ATHIPPALY UNIT</title>
+  <meta name="description" content="SKSSF Athippaly Unit ഒരു വർഷത്തെ കുറി - മുൻ മാസങ്ങളിലെ നറുക്കെടുപ്പ് വിജയികളുടെ പൂർണ്ണ പട്ടിക.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="flag-ribbon" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <div class="brand-flag-wrap">
+          <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag" class="brand-flag-img">
+        </div>
+        <div class="brand-text">
+          <span class="brand-org" id="headerOrgName">SKSSF ATHIPPALY UNIT</span>
+          <span class="brand-title" id="headerKuriTitle">ഒരു വർഷത്തെ കുറി</span>
+        </div>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Main navigation">
+        <a href="index.html" class="nav-link">ഹോം (Home)</a>
+        <a href="winners.html" class="nav-link active">മുൻ മാസങ്ങളിലെ വിജയികൾ</a>
+        <a href="admin.html" class="nav-link nav-admin">അഡ്മിൻ (Admin)</a>
+      </nav>
+
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer">
+      <a href="index.html" class="nav-link">ഹോം (Home)</a>
+      <a href="winners.html" class="nav-link active">മുൻ മാസങ്ങളിലെ വിജയികൾ</a>
+      <a href="admin.html" class="nav-link nav-admin">അഡ്മിൻ ലോഗിൻ (Admin)</a>
+    </div>
+  </header>
+
+  <section class="hero-section" style="padding:28px 0 34px;">
+    <div class="hero-pattern" aria-hidden="true"></div>
+    <div class="container" style="position:relative;z-index:1;">
+      <div class="hero-org-row">
+        <div class="hero-flag-badge" style="width:56px;height:38px;">
+          <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag">
+        </div>
+        <div>
+          <div class="hero-org-name" id="heroOrgName">SKSSF ATHIPPALY UNIT</div>
+          <div class="hero-unit-sub" id="heroKuriSub">ഒരു വർഷത്തെ കുറി • നറുക്കെടുപ്പ് ചരിത്രം</div>
+        </div>
+      </div>
+      <h1 class="hero-title" style="margin-bottom:6px;">മുൻ മാസങ്ങളിലെ വിജയികൾ</h1>
+      <p class="hero-subtitle" style="margin-bottom:0;">
+        പൂർത്തിയായ എല്ലാ മാസാന്ത നറുക്കെടുപ്പ് വിജയികളുടെയും ഔദ്യോഗിക പട്ടിക. ഏറ്റവും പുതിയ വിജയിയെ പ്രത്യേകം അടയാളപ്പെടുത്തിയിരിക്കുന്നു.
+      </p>
+    </div>
+  </section>
+
+  <main>
+    <div class="container">
+      <div id="setupBannerArea"></div>
+
+      <div class="print-only-header">
+        <div>
+          <strong style="font-size:18px;">SKSSF ATHIPPALY UNIT — ഒരു വർഷത്തെ കുറി</strong><br>
+          <span>മുൻ മാസങ്ങളിലെ വിജയികൾ (Winner History)</span>
+        </div>
+        <div id="printGeneratedAt" style="font-size:12px;"></div>
+      </div>
+
+      <!-- Latest Winner Spotlight Banner -->
+      <section class="section" id="latestWinnerSection">
+        <div class="card" id="latestWinnerBanner" style="border-top:5px solid var(--sk-green);background:linear-gradient(135deg,#FFFFFF 0%,#EFFAF3 100%);">
+          <div class="loading-box"><div class="spinner"></div><span>ഏറ്റവും പുതിയ വിജയിയെ ശേഖരിക്കുന്നു...</span></div>
+        </div>
+      </section>
+
+      <!-- All Completed Monthly Draws Table -->
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">പൂർത്തിയായ നറുക്കെടുപ്പുകൾ (Completed Monthly Draws)</h2>
+            <p class="section-subtitle" id="winnerCountSubtitle">ആകെ വിജയികൾ: -</p>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+            <div class="search-box" style="min-width:200px;">
+              <span class="search-box-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </span>
+              <input type="search" id="winnerSearchInput" class="form-control" placeholder="പേര്, ID അല്ലെങ്കിൽ മാസം തിരയുക...">
+            </div>
+            <button type="button" id="exportWinnersCsvBtn" class="btn btn-outline btn-sm">CSV ഡൗൺലോഡ്</button>
+            <button type="button" id="printWinnersBtn" class="btn btn-primary btn-sm">പ്രിന്റ് / PDF</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month (മാസം)</th>
+                  <th>Winner Name (വിജയിയുടെ പേര്)</th>
+                  <th>Member ID (അംഗത്വ നമ്പർ)</th>
+                  <th>Draw Date (നറുക്കെടുപ്പ് തീയതി)</th>
+                </tr>
+              </thead>
+              <tbody id="winnersTableBody">
+                <tr><td colspan="4"><div class="loading-box"><div class="spinner"></div><span>വിവരങ്ങൾ ലോഡ് ചെയ്യുന്നു...</span></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>SKSSF ATHIPPALY UNIT</strong> — ഒരു വർഷത്തെ കുറി</div>
+      <div>
+        <a href="index.html" style="color:#DDF2FF;margin-right:16px;">ഹോം പേജ്</a>
+        <a href="admin.html" style="color:#DDF2FF;">അഡ്മിൻ പാനൽ</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/winners-page.js"></script>
+</body>
+</html>

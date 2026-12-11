@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>അഡ്മിൻ ഡാഷ്‌ബോർഡ് – SKSSF ATHIPPALY UNIT</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="flag-ribbon" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <div class="brand-flag-wrap">
+          <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag" class="brand-flag-img">
+        </div>
+        <div class="brand-text">
+          <span class="brand-org">SKSSF ATHIPPALY UNIT</span>
+          <span class="brand-title">ഒരു വർഷത്തെ കുറി • അഡ്മിൻ</span>
+        </div>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Admin navigation">
+        <a href="index.html" class="nav-link">പബ്ലിക് ഹോം</a>
+        <a href="winners.html" class="nav-link">വിജയികളുടെ പട്ടിക</a>
+        <a href="admin.html" class="nav-link nav-admin active">അഡ്മിൻ ഡാഷ്‌ബോർഡ്</a>
+      </nav>
+
+      <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer">
+      <a href="index.html" class="nav-link">പബ്ലിക് ഹോം</a>
+      <a href="winners.html" class="nav-link">വിജയികളുടെ പട്ടിക</a>
+      <a href="admin.html" class="nav-link nav-admin active">അഡ്മിൻ ഡാഷ്‌ബോർഡ്</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div id="setupBannerArea"></div>
+
+      <!-- ADMIN LOGIN VIEW -->
+      <section id="adminLoginSection" class="admin-login-wrap">
+        <div class="admin-login-card">
+          <div class="admin-login-banner">
+            <div class="hero-flag-badge" style="margin:0 auto 12px;width:64px;height:42px;">
+              <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag">
+            </div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;opacity:0.9;">SKSSF ATHIPPALY UNIT</div>
+            <h1 style="margin:4px 0 0;font-size:22px;">അഡ്മിൻ ലോഗിൻ (Admin Login)</h1>
+          </div>
+
+          <div class="admin-login-body">
+            <div id="loginErrorAlert" class="alert alert-danger hidden"></div>
+
+            <form id="adminLoginForm" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="loginUsername">യൂസർനെയിം (Username)</label>
+                <input type="text" id="loginUsername" class="form-control" autocomplete="username" required placeholder="ഉദാ: admin">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="loginPassword">പാസ്‌വേഡ് (Password)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="password" id="loginPassword" class="form-control" autocomplete="current-password" required placeholder="••••••••">
+                  <button type="button" id="togglePasswordBtn" class="btn btn-outline" aria-label="Show password">കാണുക</button>
+                </div>
+              </div>
+
+              <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">
+                ലോഗിൻ ചെയ്യുക (Sign In)
+              </button>
+            </form>
+
+            <p class="form-hint" style="margin:14px 0 0;text-align:center;">
+              അംഗീകൃത അഡ്മിനിസ്ട്രേറ്റർമാർക്ക് മാത്രം പ്രവേശനം. എല്ലാ പ്രവർത്തനങ്ങളും Audit Log-ൽ രേഖപ്പെടുത്തുന്നു.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN DASHBOARD WORKSPACE -->
+      <section id="adminAppSection" class="hidden">
+        <!-- Admin Top Context Bar -->
+        <div class="card no-print" style="margin-bottom:18px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <span class="badge badge-paid">Authenticated Admin</span>
+            <strong id="adminDisplayName" style="margin-left:8px;font-size:16px;">Admin</strong>
+            <span id="adminRoleLabel" style="font-size:12.5px;color:var(--text-muted);margin-left:6px;"></span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="adminRefreshBtn" class="btn btn-outline btn-sm">ഡാറ്റ പുതുക്കുക</button>
+            <button type="button" id="adminLogoutBtn" class="btn btn-danger btn-sm">ലോഗൗട്ട് (Logout)</button>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="admin-tabs no-print" role="tablist" aria-label="Admin sections">
+          <button type="button" class="admin-tab-btn active" data-tab="dashboard">ഡാഷ്‌ബോർഡ് (Overview)</button>
+          <button type="button" class="admin-tab-btn" data-tab="members">അംഗങ്ങൾ (Members)</button>
+          <button type="button" class="admin-tab-btn" data-tab="payments">മാസാന്ത അടവുകൾ (Payments)</button>
+          <button type="button" class="admin-tab-btn" data-tab="draw">നറുക്കെടുപ്പ് (Lucky Draw)</button>
+          <button type="button" class="admin-tab-btn" data-tab="reports">റിപ്പോർട്ടുകൾ (Reports)</button>
+          <button type="button" class="admin-tab-btn" data-tab="settings">ക്രമീകരണങ്ങൾ &amp; ലോഗ്</button>
+        </div>
+
+        <!-- TAB 1: DASHBOARD OVERVIEW -->
+        <div id="tab-dashboard" class="admin-tab-panel">
+          <div class="kpi-grid-5" style="margin-bottom:22px;">
+            <div class="kpi-card">
+              <span class="kpi-label">ആകെ അംഗങ്ങൾ</span>
+              <div class="kpi-value" id="dashTotalMembers">0</div>
+              <span class="kpi-sub">Total Registered</span>
+            </div>
+            <div class="kpi-card kpi-green">
+              <span class="kpi-label">ആകെ ലഭിച്ച തുക</span>
+              <div class="kpi-value" id="dashTotalCollected" style="color:var(--sk-green);">₹0</div>
+              <span class="kpi-sub" id="dashPaidRecordsSub">0 അടവുകൾ</span>
+            </div>
+            <div class="kpi-card kpi-red">
+              <span class="kpi-label">ബാക്കിയുള്ള അടവുകൾ</span>
+              <div class="kpi-value" id="dashTotalPending" style="color:var(--sk-red);">0</div>
+              <span class="kpi-sub">നടപ്പ് മാസം വരെയുള്ളത്</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label" id="dashCurrentMonthTitle">നടപ്പ് മാസം (Paid/Pending)</span>
+              <div class="kpi-value" id="dashCurrentMonthStats" style="font-size:22px;">0 / 0</div>
+              <span class="kpi-sub" id="dashCurrentMonthAmount">₹0 ലഭിച്ചു</span>
+            </div>
+            <div class="kpi-card kpi-green">
+              <span class="kpi-label">പൂർത്തിയായ നറുക്കെടുപ്പ്</span>
+              <div class="kpi-value" id="dashDrawsCompleted">0 / 12</div>
+              <span class="kpi-sub">Monthly Draws Done</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <h2 class="card-title">വേഗത്തിലുള്ള നടപടികൾ (Quick Actions)</h2>
+            </div>
+            <div class="quick-actions">
+              <button type="button" class="quick-action-btn" data-quick="add-member">
+                <span class="badge badge-blue">+ പുതിയ അംഗം</span>
+                <strong>അംഗത്തെ ചേർക്കുക</strong>
+                <span class="form-hint">Unique ID നൽകി രജിസ്റ്റർ ചെയ്യാം</span>
+              </button>
+              <button type="button" class="quick-action-btn" data-quick="go-payments">
+                <span class="badge badge-paid">അടവുകൾ</span>
+                <strong>പേയ്മെന്റ് രേഖപ്പെടുത്തുക</strong>
+                <span class="form-hint">PAID / PENDING അപ്ഡേറ്റ്</span>
+              </button>
+              <button type="button" class="quick-action-btn" data-quick="go-draw">
+                <span class="badge badge-blue">നറുക്കെടുപ്പ്</span>
+                <strong>മാസാന്ത നറുക്കെടുപ്പ്</strong>
+                <span class="form-hint">യോഗ്യരെ പരിശോധിച്ച് നറുക്കെടുക്കാം</span>
+              </button>
+              <button type="button" class="quick-action-btn" data-quick="go-reports">
+                <span class="badge badge-neutral">PDF / CSV</span>
+                <strong>മാസാന്ത റിപ്പോർട്ട്</strong>
+                <span class="form-hint">പ്രിന്റ് &amp; CSV ഡൗൺലോഡ്</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">സമീപകാല നറുക്കെടുപ്പുകൾ</h3>
+                <button type="button" class="btn btn-outline btn-sm" data-goto-tab="draw">നറുക്കെടുപ്പ് പേജ്</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>മാസം</th>
+                      <th>വിജയി</th>
+                      <th>നില</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentDrawsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">സമീപകാല പ്രവർത്തനങ്ങൾ (Audit Log)</h3>
+                <button type="button" class="btn btn-outline btn-sm" data-goto-tab="settings">എല്ലാം കാണുക</button>
+              </div>
+              <div id="dashRecentAuditList" class="member-status-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: MEMBER MANAGEMENT -->
+        <div id="tab-members" class="admin-tab-panel hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">അംഗങ്ങളുടെ പട്ടിക (Member Management)</h2>
+                <span class="form-hint" id="membersCountText">ആകെ അംഗങ്ങൾ: 0 (അംഗസംഖ്യയ്ക്ക് പരിധിയില്ല)</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <div class="search-box">
+                  <span class="search-box-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  </span>
+                  <input type="search" id="memberSearchInput" class="form-control" placeholder="പേര്, ID അല്ലെങ്കിൽ ഫോൺ തിരയുക...">
+                </div>
+                <button type="button" id="exportMembersCsvBtn" class="btn btn-outline">CSV എക്സ്പോർട്ട്</button>
+                <button type="button" id="openAddMemberBtn" class="btn btn-success">+ പുതിയ അംഗം</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member ID</th>
+                    <th>പേര് (Name)</th>
+                    <th>ഫോൺ (Phone)</th>
+                    <th>വിലാസം (Address)</th>
+                    <th>നടപടികൾ (Actions)</th>
+                  </tr>
+                </thead>
+                <tbody id="membersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MONTHLY PAYMENT MANAGEMENT -->
+        <div id="tab-payments" class="admin-tab-panel hidden">
+          <div class="card" style="margin-bottom:18px;">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">മാസാന്ത അടവ് മാനേജ്‌മെന്റ് (Monthly Payments)</h2>
+                <span class="form-hint">മാസം തിരഞ്ഞെടുത്ത് അംഗങ്ങളുടെ അടവ് PAID അല്ലെങ്കിൽ PENDING ആയി രേഖപ്പെടുത്തുക.</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="paymentMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
+                <button type="button" id="exportMonthPaymentsCsvBtn" class="btn btn-outline btn-sm">CSV എക്സ്പോർട്ട്</button>
+              </div>
+            </div>
+
+            <div id="paymentMonthPills" class="month-pills"></div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <span class="badge badge-paid" id="paySummaryPaid">PAID: 0</span>
+                <span class="badge badge-pending" id="paySummaryPending">PENDING: 0</span>
+                <span class="badge badge-blue" id="paySummaryCollected">ലഭിച്ച തുക: ₹0</span>
+              </div>
+              <div class="search-box" style="max-width:300px;">
+                <span class="search-box-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input type="search" id="paymentSearchInput" class="form-control" placeholder="അംഗത്തെ തിരയുക...">
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Member ID</th>
+                    <th>പേര്</th>
+                    <th>നില (Status)</th>
+                    <th>തുക (₹)</th>
+                    <th>തീയതി (Date)</th>
+                    <th>റഫറൻസ് / കുറിപ്പ്</th>
+                    <th>നടപടി (Action)</th>
+                  </tr>
+                </thead>
+                <tbody id="paymentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Auto-generated PAID & PENDING lists -->
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="card" style="border-top:4px solid var(--sk-green);">
+              <div class="card-header">
+                <h3 class="card-title" style="color:var(--sk-green-dark);">
+                  <span class="dot dot-green"></span>
+                  PAID MEMBERS LIST (പണമടച്ചവർ)
+                </h3>
+                <span class="badge badge-paid" id="adminPaidListBadge">0</span>
+              </div>
+              <div id="adminPaidMembersList" class="member-status-list"></div>
+            </div>
+
+            <div class="card" style="border-top:4px solid var(--sk-red);">
+              <div class="card-header">
+                <h3 class="card-title" style="color:var(--sk-red-dark);">
+                  <span class="dot dot-red"></span>
+                  PENDING MEMBERS LIST (പണമടയ്ക്കാൻ ബാക്കി)
+                </h3>
+                <span class="badge badge-pending" id="adminPendingListBadge">0</span>
+              </div>
+              <div id="adminPendingMembersList" class="member-status-list"></div>
+            </div>
+          </div>
+
+          <!-- Monthly Payment History -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">ഈ മാസത്തെ അടവ് ചരിത്രം (Monthly Payment History)</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>അംഗം</th>
+                    <th>നില</th>
+                    <th>തുക</th>
+                    <th>അടച്ച തീയതി</th>
+                    <th>റഫറൻസ്</th>
+                    <th>അപ്ഡേറ്റ് ചെയ്തത്</th>
+                  </tr>
+                </thead>
+                <tbody id="monthPaymentHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: MONTHLY LUCKY DRAW -->
+        <div id="tab-draw" class="admin-tab-panel hidden">
+          <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">മാസാന്ത നറുക്കെടുപ്പ് (Monthly Lucky Draw)</h2>
+                <span class="form-hint">സെർവർ-തല റാൻഡം തിരഞ്ഞെടുപ്പ്. നറുക്കെടുപ്പിന് ശേഷം വിജയിയെ രഹസ്യമായി മാറ്റാൻ കഴിയില്ല.</span>
+              </div>
+              <select id="drawMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
+            </div>
+
+            <div class="eligibility-banner">
+              <div>
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;">നറുക്കെടുപ്പ് യോഗ്യതാ നിയമം (Draw Eligibility Rule)</div>
+                <strong id="drawActiveRuleDisplay" style="font-size:15.5px;">-</strong>
+                <div class="form-hint" style="margin-top:2px;" id="drawEligibleCountText">യോഗ്യരായ അംഗങ്ങൾ: 0</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <label for="drawRuleSelect" style="font-size:13px;font-weight:700;">നിയമം തിരഞ്ഞെടുക്കുക:</label>
+                <select id="drawRuleSelect" class="form-control" style="width:auto;min-width:250px;">
+                  <option value="PAID_ONLY">ഈ മാസം പണമടച്ച അംഗങ്ങൾ മാത്രം (Paid Only)</option>
+                  <option value="ALL_MEMBERS">രജിസ്റ്റർ ചെയ്ത എല്ലാ അംഗങ്ങളും (All Members)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Interactive Draw Arena -->
+            <div class="draw-arena" id="drawArena">
+              <div id="drawMonthBadge" class="badge badge-blue">മാസം 1</div>
+
+              <div class="draw-drum" id="drawDrum">
+                <div class="draw-drum-label" id="drawDrumLabel">നറുക്കെടുപ്പിന് തയ്യാർ</div>
+                <div class="draw-drum-name" id="drawDrumName">-</div>
+                <div class="draw-drum-id" id="drawDrumId">ID: -</div>
+                <div id="drawCompletedMeta" style="margin-top:12px;font-size:13px;color:var(--text-secondary);"></div>
+              </div>
+
+              <div id="drawActionsArea" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+                <button type="button" id="startDrawBtn" class="btn btn-success" style="min-width:220px;font-size:16px;">
+                  നറുക്കെടുപ്പ് ആരംഭിക്കുക (Start Draw)
+                </button>
+                <button type="button" id="resetDrawBtn" class="btn btn-danger hidden">
+                  നറുക്കെടുപ്പ് റീസെറ്റ് ചെയ്യുക (Reset Draw)
+                </button>
+              </div>
+            </div>
+
+            <!-- Eligible Members Pool -->
+            <div style="margin-top:20px;">
+              <h3 style="margin:0 0 10px;font-size:15.5px;">ഈ നറുക്കെടുപ്പിന് യോഗ്യരായ അംഗങ്ങൾ (<span id="eligiblePoolCount">0</span>)</h3>
+              <div id="eligiblePoolList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Manual Past Draw Winner Entry (For Already Completed Draws) -->
+          <div class="card" id="manualWinnerCard" style="margin-bottom:20px;border-top:4px solid var(--sk-blue);">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">മുൻപ് നടന്ന നറുക്കെടുപ്പ് വിജയിയെ രേഖപ്പെടുത്തുക (Record Past / Manual Winner)</h3>
+                <span class="form-hint">ഇതിനകം നടന്ന മാസങ്ങളിലെ നറുക്കെടുപ്പ് വിജയികളെ നേരിട്ട് ചേർക്കാം.</span>
+              </div>
+            </div>
+            <form id="manualWinnerForm" class="form-grid form-grid-2" style="align-items:end;">
+              <div class="form-group">
+                <label class="form-label" for="manualWinnerSelect">വിജയിയായ അംഗം (Winner Member)</label>
+                <select id="manualWinnerSelect" class="form-control" required></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="manualDrawDateInput">നറുക്കെടുപ്പ് തീയതി (Optional)</label>
+                <input type="text" id="manualDrawDateInput" class="form-control" placeholder="ഉദാ: 10-11-2026 08:00 PM (ശൂന്യമാക്കിയാൽ ഇന്നത്തെ സമയം)">
+              </div>
+              <div>
+                <button type="submit" id="saveManualWinnerBtn" class="btn btn-primary">വിജയിയെ സേവ് ചെയ്യുക (Save Manual Winner)</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Previous Winners & Reset Audit History -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">നറുക്കെടുപ്പ് ചരിത്രവും ഓഡിറ്റ് നിലയും (Draw History)</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>മാസം</th>
+                    <th>വിജയി</th>
+                    <th>Member ID</th>
+                    <th>തീയതി &amp; സമയം</th>
+                    <th>നിയമം / യോഗ്യർ</th>
+                    <th>നില (Status)</th>
+                    <th>നടപടി</th>
+                  </tr>
+                </thead>
+                <tbody id="adminDrawHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: REPORTS -->
+        <div id="tab-reports" class="admin-tab-panel hidden">
+          <div class="card no-print" style="margin-bottom:18px;">
+            <div class="card-header" style="margin-bottom:0;padding-bottom:0;border-bottom:none;">
+              <div>
+                <h2 class="card-title">മാസാന്ത റിപ്പോർട്ടുകൾ (Monthly Reports)</h2>
+                <span class="form-hint">പ്രിന്റ് ചെയ്യാനോ PDF / CSV ആയി ഡൗൺലോഡ് ചെയ്യാനോ മാസം തിരഞ്ഞെടുക്കുക.</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <select id="reportMonthSelect" class="form-control" style="width:auto;min-width:170px;"></select>
+                <button type="button" id="downloadReportCsvBtn" class="btn btn-outline">CSV ഡൗൺലോഡ്</button>
+                <button type="button" id="printReportBtn" class="btn btn-primary">പ്രിന്റ് / PDF സേവ്</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="print-only-header">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag" style="width:60px;height:40px;object-fit:cover;border-radius:6px;">
+              <div>
+                <strong style="font-size:18px;" id="printOrgTitle">SKSSF ATHIPPALY UNIT</strong><br>
+                <span id="printKuriTitle">ഒരു വർഷത്തെ കുറി — മാസാന്ത റിപ്പോർട്ട്</span>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <strong id="printMonthBadge">മാസം 1</strong><br>
+              <span id="printTimestamp"></span>
+            </div>
+          </div>
+
+          <div id="reportContentArea">
+            <div class="loading-box"><div class="spinner"></div><span>റിപ്പോർട്ട് തയ്യാറാക്കുന്നു...</span></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: SETTINGS & AUDIT LOGS -->
+        <div id="tab-settings" class="admin-tab-panel hidden">
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">കുറി ക്രമീകരണങ്ങൾ (General Settings)</h2>
+              </div>
+              <form id="settingsForm" class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="setOrgName">സംഘടനയുടെ പേര്</label>
+                  <input type="text" id="setOrgName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setKuriTitle">വെബ്സൈറ്റ് തലക്കെട്ട്</label>
+                  <input type="text" id="setKuriTitle" class="form-control" required>
+                </div>
+                <div class="form-grid form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="setKuriYear">വർഷം (Kuri Year)</label>
+                    <input type="text" id="setKuriYear" class="form-control" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setTotalMonths">ആകെ മാസങ്ങൾ (Total Months)</label>
+                    <input type="number" id="setTotalMonths" class="form-control" min="1" max="60" value="17" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setMonthlyAmount">പ്രതിമാസ തുക (₹)</label>
+                  <input type="number" id="setMonthlyAmount" class="form-control" min="1" required>
+                </div>
+                <div class="form-grid form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="setCurrentMonth">നടപ്പ് മാസം (1-17)</label>
+                    <select id="setCurrentMonth" class="form-control"></select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setDrawRule">നറുക്കെടുപ്പ് യോഗ്യത</label>
+                    <select id="setDrawRule" class="form-control">
+                      <option value="PAID_ONLY">പണമടച്ചവർ മാത്രം (PAID_ONLY)</option>
+                      <option value="ALL_MEMBERS">എല്ലാ അംഗങ്ങളും (ALL_MEMBERS)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setContactPerson">ബന്ധപ്പെടേണ്ട വ്യക്തി / കമ്മിറ്റി</label>
+                  <input type="text" id="setContactPerson" class="form-control">
+                </div>
+                <div class="form-grid form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="setContactPhone">ഫോൺ നമ്പർ</label>
+                    <input type="text" id="setContactPhone" class="form-control">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setContactEmail">ഇമെയിൽ</label>
+                    <input type="email" id="setContactEmail" class="form-control">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="setContactAddress">വിലാസം</label>
+                  <input type="text" id="setContactAddress" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+                    <input type="checkbox" id="setShowPublicStatus">
+                    പബ്ലിക് ഹോം പേജിൽ Paid/Pending അംഗങ്ങളുടെ പേരും ID-യും കാണിക്കുക (ഫോൺ നമ്പർ ഒരിക്കലും കാണിക്കില്ല)
+                  </label>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">മാസങ്ങളുടെ പേരുകൾ (Custom Month Labels)</label>
+                  <div id="monthNamesInputsGrid" class="form-grid form-grid-2"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">ക്രമീകരണങ്ങൾ സേവ് ചെയ്യുക</button>
+              </form>
+            </div>
+
+            <div>
+              <div class="card" style="margin-bottom:20px;">
+                <div class="card-header">
+                  <h2 class="card-title">അഡ്മിൻ പാസ്‌വേഡ് മാറ്റുക (Security)</h2>
+                </div>
+                <form id="changePasswordForm" class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label" for="curPasswordInput">നിലവിലെ പാസ്‌വേഡ്</label>
+                    <input type="password" id="curPasswordInput" class="form-control" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="newPasswordInput">പുതിയ പാസ്‌വേഡ് (കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ)</label>
+                    <input type="password" id="newPasswordInput" class="form-control" minlength="8" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="confirmNewPasswordInput">പുതിയ പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക</label>
+                    <input type="password" id="confirmNewPasswordInput" class="form-control" minlength="8" required>
+                  </div>
+                  <button type="submit" class="btn btn-success">പാസ്‌വേഡ് അപ്ഡേറ്റ് ചെയ്യുക</button>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">ഓഡിറ്റ് ലോഗുകൾ (Audit Logs - Latest 100)</h2>
+                </div>
+                <div class="table-wrap" style="max-height:460px;overflow-y:auto;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>സമയം</th>
+                        <th>അഡ്മിൻ</th>
+                        <th>നടപടി</th>
+                        <th>വിശദാംശം</th>
+                      </tr>
+                    </thead>
+                    <tbody id="auditLogsTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ADD / EDIT MEMBER MODAL -->
+  <div id="memberModal" class="modal-backdrop hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title" id="memberModalTitle">പുതിയ അംഗത്തെ ചേർക്കുക</h3>
+        <button type="button" class="modal-close" data-close-modal="memberModal">&times;</button>
+      </div>
+      <form id="memberForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" id="memberFormMode" value="add">
+          <div class="form-group">
+            <label class="form-label" for="memberIdInput">അംഗത്വ നമ്പർ (Unique Member ID)</label>
+            <input type="text" id="memberIdInput" class="form-control" placeholder="ഉദാ: SK-001 (ശൂന്യമാക്കിയാൽ ഓട്ടോ-ജനറേറ്റ് ആകും)">
+            <span class="form-hint" id="memberIdHint">തനതായ ID നൽകുക അല്ലെങ്കിൽ ഓട്ടോമാറ്റിക്കായി ലഭിക്കാൻ ഒഴിച്ചിടുക.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="memberNameInput">അംഗത്തിന്റെ പേര് (Name) *</label>
+            <input type="text" id="memberNameInput" class="form-control" required placeholder="മുഴുവൻ പേര്">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="memberPhoneInput">ഫോൺ നമ്പർ (Phone) *</label>
+            <input type="tel" id="memberPhoneInput" class="form-control" required placeholder="10 അക്ക മൊബൈൽ നമ്പർ">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="memberAddressInput">വിലാസം (Address - Optional)</label>
+            <textarea id="memberAddressInput" class="form-control" rows="2" placeholder="വീട്ടുപേര് / സ്ഥലം (ഐച്ഛികം)"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="memberModal">റദ്ദാക്കുക</button>
+          <button type="submit" id="memberSaveBtn" class="btn btn-primary">സേവ് ചെയ്യുക</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT PAYMENT MODAL -->
+  <div id="paymentModal" class="modal-backdrop hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title" id="paymentModalTitle">അടവ് രേഖപ്പെടുത്തുക</h3>
+        <button type="button" class="modal-close" data-close-modal="paymentModal">&times;</button>
+      </div>
+      <form id="paymentForm">
+        <div class="modal-body form-grid">
+          <input type="hidden" id="payMonthInput">
+          <input type="hidden" id="payMemberIdInput">
+          <div class="alert alert-info" style="margin-bottom:4px;">
+            <div>
+              <strong id="payMemberDisplayName">-</strong><br>
+              <span style="font-size:12.5px;" id="payMonthDisplayLabel">-</span>
+            </div>
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="payStatusInput">നില (Payment Status)</label>
+              <select id="payStatusInput" class="form-control">
+                <option value="PAID">PAID (പണമടച്ചു)</option>
+                <option value="PENDING">PENDING (ബാക്കി)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payAmountInput">തുക (Amount ₹)</label>
+              <input type="number" id="payAmountInput" class="form-control" min="0" step="1" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="payDateInput">അടച്ച തീയതി (Payment Date)</label>
+            <input type="date" id="payDateInput" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="payRefInput">റഫറൻസ് / കുറിപ്പ് (Reference / Notes)</label>
+            <input type="text" id="payRefInput" class="form-control" placeholder="ഉദാ: GPay #1234 / Cash Receipt">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="paymentModal">റദ്ദാക്കുക</button>
+          <button type="submit" id="paymentSaveBtn" class="btn btn-success">അപ്ഡേറ്റ് ചെയ്യുക</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>SKSSF ATHIPPALY UNIT</strong> — ഒരു വർഷത്തെ കുറി അഡ്മിൻ പോർട്ടൽ</div>
+      <div>
+        <a href="index.html" style="color:#DDF2FF;margin-right:16px;">ഹോം പേജ്</a>
+        <a href="winners.html" style="color:#DDF2FF;">വിജയികളുടെ പട്ടിക</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

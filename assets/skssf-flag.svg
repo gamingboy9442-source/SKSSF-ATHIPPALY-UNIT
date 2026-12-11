@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" role="img" aria-label="SKSSF Athippaly Unit Flag">
+  <defs>
+    <linearGradient id="fabricSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
+      <stop offset="30%" stop-color="#000000" stop-opacity="0.04" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.08" />
+    </linearGradient>
+    <clipPath id="flagClip">
+      <rect x="8" y="8" width="344" height="224" rx="14" ry="14" />
+    </clipPath>
+  </defs>
+
+  <!-- Subtle outer frame shadow -->
+  <rect x="8" y="8" width="344" height="224" rx="14" ry="14" fill="#FFFFFF" stroke="#D5E0EE" stroke-width="2" />
+
+  <g clip-path="url(#flagClip)">
+    <!-- Top Band: SKSSF Blue (#0754B8) -->
+    <rect x="8" y="8" width="344" height="74.7" fill="#0754B8" />
+    <!-- Middle Band: Pure White (#FFFFFF) -->
+    <rect x="8" y="82.7" width="344" height="74.6" fill="#FFFFFF" />
+    <!-- Bottom Band: SKSSF Green (#07853F) -->
+    <rect x="8" y="157.3" width="344" height="74.7" fill="#07853F" />
+
+    <!-- Subtle Crescent & Star emblem centered in the white band -->
+    <g transform="translate(180, 120)">
+      <path d="M-8,-20 A20,20 0 1,0 -8,20 A16,16 0 1,1 -8,-20 Z" fill="#0754B8" />
+      <polygon points="10,-9 12.6,-3.2 18.8,-2.5 14.1,1.7 15.4,7.8 10,4.6 4.6,7.8 5.9,1.7 1.2,-2.5 7.4,-3.2" fill="#07853F" />
+    </g>
+
+    <!-- Soft cloth wave overlay -->
+    <rect x="8" y="8" width="344" height="224" fill="url(#fabricSheen)" />
+  </g>
+</svg>
