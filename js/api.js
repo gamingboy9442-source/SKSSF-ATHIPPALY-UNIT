@@ -9,6 +9,8 @@
 
   const TOKEN_KEY = 'skssf_kuri_admin_token';
   const ADMIN_INFO_KEY = 'skssf_kuri_admin_info';
+  const MEMBER_TOKEN_KEY = 'skssf_kuri_member_token';
+  const MEMBER_INFO_KEY = 'skssf_kuri_member_info';
   const CUSTOM_URL_KEY = 'skssf_kuri_api_url_override';
   const LOCAL_DB_KEY = 'skssf_athippaly_kuri_db_v1';
   const SYNC_KEY = 'skssf_kuri_last_sync';
@@ -103,6 +105,31 @@
     try {
       global.sessionStorage.removeItem(TOKEN_KEY);
       global.sessionStorage.removeItem(ADMIN_INFO_KEY);
+    } catch (e) {}
+  }
+
+  function getMemberToken() {
+    try { return global.localStorage.getItem(MEMBER_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function getSavedMember() {
+    try {
+      const raw = global.localStorage.getItem(MEMBER_INFO_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function setMemberSession(token, memberInfo) {
+    try {
+      global.localStorage.setItem(MEMBER_TOKEN_KEY, token);
+      global.localStorage.setItem(MEMBER_INFO_KEY, JSON.stringify(memberInfo));
+    } catch (e) {}
+  }
+
+  function clearMemberSession() {
+    try {
+      global.localStorage.removeItem(MEMBER_TOKEN_KEY);
+      global.localStorage.removeItem(MEMBER_INFO_KEY);
     } catch (e) {}
   }
 
@@ -821,6 +848,32 @@
         setSession(res.token, getSavedAdmin() || { username: 'admin', displayName: 'Admin', role: 'SUPER_ADMIN' });
       }
       return res;
+    },
+    verifyMemberPayment: function (requestId, decision, note) {
+      return requestPost('verifyMemberPayment', { requestId: requestId, decision: decision, note: note || '' });
+    },
+
+    getMemberToken: getMemberToken,
+    getSavedMember: getSavedMember,
+    clearMemberSession: clearMemberSession,
+    memberLogin: async function (phone) {
+      const data = await requestPost('memberLogin', { phone: phone });
+      setMemberSession(data.token, data.member);
+      return data;
+    },
+    memberLogout: async function () {
+      try {
+        const mt = getMemberToken();
+        if (mt) await requestPost('memberLogout', { token: mt });
+      } finally {
+        clearMemberSession();
+      }
+    },
+    getMemberDashboard: function () {
+      return requestPost('getMemberDashboard', { token: getMemberToken() });
+    },
+    submitMemberUpiPayment: function (payload) {
+      return requestPost('submitMemberUpiPayment', Object.assign({}, payload || {}, { token: getMemberToken() }));
     }
   };
 })(window);

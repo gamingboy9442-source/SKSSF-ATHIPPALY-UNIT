@@ -1060,7 +1060,7 @@
       const saved = global.localStorage.getItem(LANG_KEY);
       if (saved && SUPPORTED_LANGS.indexOf(saved) !== -1) return saved;
     } catch (e) { /* ignore */ }
-    return 'en';
+    return 'ml';
   }
 
   function t(key, vars) {

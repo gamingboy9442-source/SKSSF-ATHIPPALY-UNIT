@@ -761,6 +761,198 @@ async function dispatchAction(action, payload, clientIp) {
       return { authenticated: true, admin: requireAuth(db, p) };
     }
 
+    function normalizePhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      return digits.length > 10 ? digits.slice(-10) : digits;
+    }
+
+    function requireMemberAuth(curDb, params) {
+      const token = String((params && params.token) || '').trim();
+      if (!token) throw createApiError('Member authentication required.', 401);
+      const payload = verifySignedToken(token);
+      if (!payload || payload.r !== 'MEMBER') {
+        throw createApiError('Invalid or expired member session.', 401);
+      }
+      const now = Date.now();
+      const jtiHash = sha256Hex(payload.jti || token);
+      if ((curDb.revokedTokens || []).some(function (r) { return r && r.jtiHash === jtiHash && r.exp > now; })) {
+        throw createApiError('Session expired. Please sign in again.', 401);
+      }
+      const member = (curDb.members || []).find(function (m) {
+        return m.memberId === payload.u && m.active !== false;
+      });
+      if (!member) throw createApiError('Member record not found.', 401);
+      return member;
+    }
+
+    if (action === 'memberLogin') {
+      checkRateLimit(clientIp);
+      const norm = normalizePhone(p.phone);
+      if (!norm || norm.length < 8) {
+        throw createApiError('Please enter a valid registered mobile number.', 400);
+      }
+      const member = (db.members || []).find(function (m) {
+        return m.active !== false && normalizePhone(m.phone) === norm;
+      });
+      if (!member) {
+        recordFailedLogin(clientIp);
+        throw createApiError('This mobile number is not registered. Only existing members added by Admin can sign in.', 404);
+      }
+      clearFailedLogins(clientIp);
+      const now = Date.now();
+      const token = signTokenPayload({
+        u: member.memberId,
+        r: 'MEMBER',
+        iat: now,
+        exp: now + SESSION_TTL_MS,
+        jti: crypto.randomBytes(12).toString('hex')
+      });
+      addAudit(db, member.memberId, 'MEMBER_LOGIN', 'AUTH', member.memberId, 'Member signed in via mobile');
+      await saveDb(db);
+      return {
+        token: token,
+        member: {
+          memberId: member.memberId,
+          name: member.name,
+          phone: member.phone,
+          address: member.address || '',
+          joinedAt: member.joinedAt || '',
+          registrationPaid: Boolean(member.registrationPaid)
+        }
+      };
+    }
+
+    if (action === 'memberLogout') {
+      const token = String(p.token || '').trim();
+      if (token) {
+        const now = Date.now();
+        db.revokedTokens = (db.revokedTokens || []).filter(function (r) { return r && r.exp > now; });
+        const signed = verifySignedToken(token);
+        if (signed && signed.r === 'MEMBER') {
+          db.revokedTokens.push({
+            jtiHash: sha256Hex(signed.jti || token),
+            exp: Number(signed.exp || (now + SESSION_TTL_MS))
+          });
+          await saveDb(db);
+        }
+      }
+      return { loggedOut: true };
+    }
+
+    if (action === 'getMemberDashboard') {
+      const member = requireMemberAuth(db, p);
+      const totalM = clampTotalMonths(db.settings.totalMonths);
+      const curM = clampMonth(db.settings.currentMonth || 1, totalM);
+      const rawNames = (db.settings && db.settings.monthNames) || [];
+      const memberPayments = [];
+      let paidCount = 0;
+      let pendingCount = 0;
+      let totalPaidAmount = 0;
+
+      for (let m = 1; m <= totalM; m++) {
+        const rec = (db.payments || []).find(function (pay) {
+          return pay.memberId === member.memberId && Number(pay.monthNumber) === m;
+        });
+        const isPaid = Boolean(rec && rec.status === 'PAID');
+        if (isPaid) {
+          paidCount++;
+          totalPaidAmount += Number(rec.amount || 0);
+        } else if (m <= curM) {
+          pendingCount++;
+        }
+        memberPayments.push({
+          monthNumber: m,
+          monthLabel: rawNames[m - 1] || ('Month ' + m),
+          status: isPaid ? 'PAID' : 'PENDING',
+          amount: rec ? Number(rec.amount || 0) : 0,
+          paymentDate: rec ? (rec.paymentDate || '') : '',
+          reference: rec ? (rec.reference || '') : ''
+        });
+      }
+
+      const completedDraws = (db.drawHistory || [])
+        .filter(function (d) { return d.status === 'COMPLETED'; })
+        .sort(function (a, b) { return b.monthNumber - a.monthNumber; })
+        .map(sanitizePublicWinner);
+      const memberWins = completedDraws.filter(function (d) {
+        return d.winnerMemberId === member.memberId;
+      });
+      const upiRequests = (db.upiRequests || [])
+        .filter(function (r) { return r.memberId === member.memberId; })
+        .slice()
+        .reverse();
+
+      return {
+        member: {
+          memberId: member.memberId,
+          name: member.name,
+          phone: member.phone,
+          address: member.address || '',
+          joinedAt: member.joinedAt || '',
+          registrationPaid: Boolean(member.registrationPaid)
+        },
+        settings: Object.assign({}, db.settings, {
+          upiId: 'babugdr3@okhdfcbank',
+          registrationAmount: 3000
+        }),
+        summary: {
+          currentMonth: curM,
+          currentMonthStatus: (memberPayments[curM - 1] && memberPayments[curM - 1].status) || 'PENDING',
+          paidCount: paidCount,
+          pendingCount: pendingCount,
+          totalPaidAmount: totalPaidAmount
+        },
+        payments: memberPayments,
+        upiRequests: upiRequests,
+        draws: completedDraws,
+        memberWins: memberWins
+      };
+    }
+
+    if (action === 'submitMemberUpiPayment') {
+      const member = requireMemberAuth(db, p);
+      const purpose = String(p.purpose || 'REGISTRATION').toUpperCase() === 'MONTHLY' ? 'MONTHLY' : 'REGISTRATION';
+      const totalM = clampTotalMonths(db.settings.totalMonths);
+      const monthNumber = purpose === 'MONTHLY' ? clampMonth(p.monthNumber || db.settings.currentMonth || 1, totalM) : 0;
+      const amount = purpose === 'REGISTRATION' ? 3000 : Math.max(1, Number(p.amount || db.settings.monthlyAmount || 1000));
+      const utrRef = String(p.utrRef || '').trim();
+      const appName = String(p.appName || 'UPI').trim().slice(0, 30);
+
+      if (utrRef.length < 4) {
+        throw createApiError('Please enter a valid UPI Transaction ID / UTR Reference (min 4 characters).', 400);
+      }
+
+      db.upiRequests = db.upiRequests || [];
+      const duplicate = db.upiRequests.find(function (r) {
+        return r.utrRef && r.utrRef.toLowerCase() === utrRef.toLowerCase() && r.status !== 'REJECTED';
+      });
+      if (duplicate) {
+        throw createApiError('This transaction reference has already been submitted.', 409);
+      }
+
+      const reqRecord = {
+        requestId: 'UPI-' + Date.now() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase(),
+        memberId: member.memberId,
+        memberName: member.name,
+        memberPhone: member.phone,
+        purpose: purpose,
+        monthNumber: monthNumber,
+        amount: amount,
+        upiId: 'babugdr3@okhdfcbank',
+        appName: appName,
+        utrRef: utrRef,
+        status: 'PENDING_VERIFICATION',
+        submittedAt: new Date().toISOString(),
+        verifiedAt: '',
+        verifiedBy: '',
+        rejectionReason: ''
+      };
+      db.upiRequests.push(reqRecord);
+      addAudit(db, member.memberId, 'UPI_SUBMITTED', 'PAYMENT', reqRecord.requestId, purpose + ' ₹' + amount + ' UTR: ' + utrRef);
+      await saveDb(db);
+      return { request: reqRecord };
+    }
+
     const admin = requireAuth(db, p);
 
     if (action === 'getAdminDashboard') {
@@ -810,6 +1002,7 @@ async function dispatchAction(action, payload, clientIp) {
         members: db.members.slice(),
         monthPayments: selectedStats,
         drawHistory: db.drawHistory.slice().reverse(),
+        upiRequests: (db.upiRequests || []).slice().reverse(),
         auditLogs: db.auditLogs.slice(-100).reverse()
       };
     }
@@ -1120,6 +1313,68 @@ async function dispatchAction(action, payload, clientIp) {
         jti: crypto.randomBytes(12).toString('hex')
       });
       return { updated: true, token: refreshedToken };
+    }
+
+    if (action === 'verifyMemberPayment') {
+      const requestId = String(p.requestId || '').trim();
+      const decision = String(p.decision || '').toUpperCase();
+      const note = String(p.note || '').trim();
+      if (!requestId || (decision !== 'APPROVE' && decision !== 'REJECT')) {
+        throw createApiError('Invalid verification request.', 400);
+      }
+      db.upiRequests = db.upiRequests || [];
+      const reqRec = db.upiRequests.find(function (r) { return r.requestId === requestId; });
+      if (!reqRec) throw createApiError('UPI request not found.', 404);
+      if (reqRec.status !== 'PENDING_VERIFICATION') {
+        throw createApiError('This UPI request has already been processed.', 400);
+      }
+
+      reqRec.verifiedAt = new Date().toISOString();
+      reqRec.verifiedBy = admin.username;
+
+      if (decision === 'APPROVE') {
+        reqRec.status = 'VERIFIED';
+        const member = (db.members || []).find(function (m) { return m.memberId === reqRec.memberId; });
+        if (reqRec.purpose === 'REGISTRATION' && member) {
+          member.registrationPaid = true;
+          member.registrationRef = reqRec.utrRef;
+        } else if (reqRec.purpose === 'MONTHLY' && reqRec.monthNumber > 0) {
+          const totalM = clampTotalMonths(db.settings.totalMonths);
+          const mNum = clampMonth(reqRec.monthNumber, totalM);
+          const today = new Date().toISOString().slice(0, 10);
+          let pay = (db.payments || []).find(function (x) {
+            return x.memberId === reqRec.memberId && Number(x.monthNumber) === mNum;
+          });
+          if (!pay) {
+            pay = {
+              paymentId: 'PAY-' + Date.now() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase(),
+              memberId: reqRec.memberId,
+              monthNumber: mNum,
+              status: 'PAID',
+              amount: reqRec.amount,
+              paymentDate: today,
+              reference: 'UPI Verified: ' + reqRec.utrRef,
+              updatedBy: admin.username,
+              updatedAt: new Date().toISOString()
+            };
+            db.payments.push(pay);
+          } else {
+            pay.status = 'PAID';
+            pay.amount = reqRec.amount;
+            pay.paymentDate = today;
+            pay.reference = 'UPI Verified: ' + reqRec.utrRef;
+            pay.updatedBy = admin.username;
+            pay.updatedAt = new Date().toISOString();
+          }
+        }
+        addAudit(db, admin.username, 'UPI_VERIFIED', 'PAYMENT', reqRec.requestId, 'Approved ' + reqRec.memberId + ' ₹' + reqRec.amount);
+      } else {
+        reqRec.status = 'REJECTED';
+        reqRec.rejectionReason = note || 'Transaction reference could not be verified.';
+        addAudit(db, admin.username, 'UPI_REJECTED', 'PAYMENT', reqRec.requestId, 'Rejected ' + reqRec.memberId + ': ' + reqRec.rejectionReason);
+      }
+      await saveDb(db);
+      return { request: reqRec };
     }
 
     throw createApiError('Unsupported action: ' + action, 404);

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Member Portal – SKSSF ATHIPPALY UNIT</title>
+  <meta name="description" content="SKSSF Athippaly Unit One Year Kuri - Existing Member Login, Payment History, UPI Payment & Draw Results.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48x48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="theme-color" content="#0754B8">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('skssf_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        var l = localStorage.getItem('skssf_lang') || 'ml';
+        if (l === 'en' || l === 'ml' || l === 'ta') document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="flag-ribbon" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-link">
+        <div class="brand-flag-wrap">
+          <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag" class="brand-flag-img">
+        </div>
+        <div class="brand-text">
+          <span class="brand-org" id="headerOrgName">SKSSF ATHIPPALY UNIT</span>
+          <span class="brand-title" id="headerKuriTitle">ഒരു വർഷത്തെ കുറി</span>
+        </div>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Main navigation">
+        <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+        <a href="winners.html" class="nav-link" data-i18n="nav_winners">Winners History</a>
+        <a href="member.html" class="nav-link active">അംഗം ലോഗിൻ / Member</a>
+        <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin">Admin</a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-set-lang="en" title="English">EN</button>
+          <button type="button" class="lang-btn active" data-set-lang="ml" title="Malayalam">മല</button>
+          <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
+        </button>
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Menu" aria-expanded="false">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-subbar">
+      <div class="container mobile-subbar-inner">
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-set-lang="en" title="English">EN</button>
+          <button type="button" class="lang-btn active" data-set-lang="ml" title="Malayalam">മല</button>
+          <button type="button" class="lang-btn" data-set-lang="ta" title="Tamil">தமி</button>
+        </div>
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-pressed="false" title="Switch Bright / Dark theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer">
+      <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
+      <a href="winners.html" class="nav-link" data-i18n="nav_winners">Winners History</a>
+      <a href="member.html" class="nav-link active">അംഗം ലോഗിൻ / Member</a>
+      <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin_login">Admin Login</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <!-- MEMBER LOGIN VIEW (Existing Members Only - No Signup) -->
+      <section id="memberLoginSection" class="admin-login-wrap">
+        <div class="admin-login-card">
+          <div class="admin-login-banner">
+            <div class="hero-flag-badge" style="margin:0 auto 12px;width:64px;height:42px;">
+              <img src="assets/skssf-flag.png" onerror="this.onerror=null;this.src='assets/skssf-flag.svg';" alt="SKSSF Flag">
+            </div>
+            <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;opacity:0.9;">SKSSF ATHIPPALY UNIT</div>
+            <h1 style="margin:4px 0 0;font-size:22px;">അംഗം ലോഗിൻ (Member Login)</h1>
+          </div>
+
+          <div class="admin-login-body">
+            <div id="memberLoginError" class="alert alert-danger hidden"></div>
+
+            <form id="memberLoginForm" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="memberPhoneInput">രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പർ (Registered Mobile Number)</label>
+                <input type="tel" id="memberPhoneInput" class="form-control" autocomplete="tel" required placeholder="ഉദാ: 9876543210">
+              </div>
+
+              <button type="submit" id="memberLoginBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">
+                ലോഗിൻ ചെയ്യുക (Sign In)
+              </button>
+            </form>
+
+            <p class="form-hint" style="margin:14px 0 0;text-align:center;">
+              നിലവിലുള്ള അംഗങ്ങൾക്ക് മാത്രം. പുതിയ അംഗങ്ങളെ അഡ്മിൻ വഴി മാത്രമേ ചേർക്കാൻ സാധിക്കൂ.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEMBER DASHBOARD -->
+      <section id="memberAppSection" class="hidden">
+        <!-- Member Header Context -->
+        <div class="card admin-context-bar">
+          <div class="admin-context-info">
+            <span class="badge badge-blue" id="memIdBadge">ID: -</span>
+            <strong id="memNameDisplay" style="font-size:17px;">-</strong>
+            <span id="memPhoneDisplay" style="font-size:13px;color:var(--text-muted);">-</span>
+          </div>
+          <div class="admin-context-actions">
+            <button type="button" id="memRefreshBtn" class="btn btn-outline btn-sm">Refresh</button>
+            <button type="button" id="memLogoutBtn" class="btn btn-danger btn-sm">Logout</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid" style="margin:18px 0 22px;">
+          <div class="kpi-card">
+            <span class="kpi-label">നിലവിലെ മാസം (Current Month)</span>
+            <div class="kpi-value" id="memCurMonthStatus" style="font-size:20px;">-</div>
+            <span class="kpi-sub" id="memCurMonthLabel">-</span>
+          </div>
+          <div class="kpi-card kpi-green">
+            <span class="kpi-label">അടച്ച മാസങ്ങൾ (Paid Months)</span>
+            <div class="kpi-value" id="memPaidCount" style="color:var(--sk-green);">0</div>
+            <span class="kpi-sub" id="memTotalPaidAmt">₹0</span>
+          </div>
+          <div class="kpi-card kpi-red">
+            <span class="kpi-label">ബാക്കിയുള്ള മാസങ്ങൾ (Pending)</span>
+            <div class="kpi-value" id="memPendingCount" style="color:var(--sk-red);">0</div>
+            <span class="kpi-sub">നിലവിലെ മാസം വരെ</span>
+          </div>
+        </div>
+
+        <!-- UPI PAYMENT SECTION -->
+        <div style="margin-bottom:22px;">
+          <div class="card" style="border-top:4px solid var(--sk-green);">
+            <div class="card-header">
+              <h2 class="card-title">UPI പേയ്‌മെന്റ് (Pay via UPI)</h2>
+              <span class="badge badge-blue">babugdr3@okhdfcbank</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-grid form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="upiPurposeSelect">പേയ്‌മെന്റ് തരം (Purpose)</label>
+                  <select id="upiPurposeSelect" class="form-control">
+                    <option value="MONTHLY">മാസവരി (Monthly Kuri)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="upiMonthGroup">
+                  <label class="form-label" for="upiMonthSelect">മാസം തിരഞ്ഞെടുക്കുക (Month)</label>
+                  <select id="upiMonthSelect" class="form-control"></select>
+                </div>
+              </div>
+
+              <div class="alert alert-info" style="margin:4px 0;">
+                <div>
+                  <strong>തുക: <span id="upiAmountLabel">₹3,000</span></strong><br>
+                  <span style="font-size:12.5px;">Note: <code id="upiNotePreview">-</code></span>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border-light);border-radius:var(--radius-md);background:var(--bg-subtle);">
+                <div style="text-align:center;">
+                  <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" style="border-radius:10px;background:#fff;padding:6px;border:1px solid var(--border-light);margin:0 auto;">
+                  <div class="form-hint" style="margin-top:6px;">Scan with any UPI App</div>
+                </div>
+                <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+                  <a id="upiPayGeneric" href="#" class="btn btn-success">Pay with Default App</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAYMENT HISTORY & DRAW RESULTS -->
+        <div class="grid-2">
+          <div class="card card-table-shell">
+            <div class="card-header">
+              <h2 class="card-title">എന്റെ പേയ്‌മെന്റ് ചരിത്രം (Payment History)</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="responsive-table">
+                <thead>
+                  <tr>
+                    <th>മാസം</th>
+                    <th>സ്റ്റാറ്റസ്</th>
+                    <th>തുക</th>
+                    <th>തീയതി</th>
+                  </tr>
+                </thead>
+                <tbody id="memPaymentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card card-table-shell">
+            <div class="card-header">
+              <h2 class="card-title">നറുക്കെടുപ്പ് ഫലങ്ങൾ (Draw Results)</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="responsive-table">
+                <thead>
+                  <tr>
+                    <th>മാസം</th>
+                    <th>വിജയി</th>
+                    <th>ID</th>
+                    <th>തീയതി</th>
+                  </tr>
+                </thead>
+                <tbody id="memDrawsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- CONGRATULATIONS POPUP MODAL -->
+  <div id="congratsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="congratsTitle">
+    <div class="modal-dialog" style="border-top:6px solid var(--sk-green);text-align:center;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="congratsTitle">അഭിനന്ദനങ്ങൾ! (Congratulations!)</h3>
+        <button type="button" class="modal-close" id="closeCongratsBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="congratsBody">
+        <div class="spotlight-trophy" style="width:64px;height:64px;margin:0 auto 12px;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </div>
+        <h2 id="congratsWinnerName" style="margin:0 0 8px;color:var(--sk-green-dark);">Winner!</h2>
+        <p id="congratsMessage" style="margin:0;font-size:15px;color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button type="button" id="okCongratsBtn" class="btn btn-success">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>SKSSF ATHIPPALY UNIT</strong> — ഒരു വർഷത്തെ കുറി</div>
+      <div class="footer-links">
+        <a href="index.html" style="color:#DDF2FF;" data-i18n="nav_home">Home</a>
+        <a href="winners.html" style="color:#DDF2FF;" data-i18n="nav_winners">Winners History</a>
+        <a href="admin.html" style="color:#DDF2FF;" data-i18n="nav_admin_panel">Admin Panel</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/member.js"></script>
+</body>
+</html>
