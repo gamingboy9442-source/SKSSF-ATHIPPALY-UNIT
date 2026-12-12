@@ -12,6 +12,7 @@
   let cachedPayload = null;
   let lastWinnersSignature = '';
   let isLoadingWinners = false;
+  let hasAnimatedWinners = false;
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
@@ -67,7 +68,8 @@
       if (!silent || sig !== lastWinnersSignature) {
         cachedPayload = data;
         lastWinnersSignature = sig;
-        renderPageData(data);
+        renderPageData(data, Boolean(silent && hasAnimatedWinners));
+        hasAnimatedWinners = true;
       }
     } catch (err) {
       if (!silent) {
@@ -80,20 +82,24 @@
     }
   }
 
-  function renderPageData(data) {
+  function renderPageData(data, isSilentUpdate) {
     if (data.settings) {
       document.getElementById('headerOrgName').textContent = data.settings.organizationName || 'SKSSF ATHIPPALY UNIT';
       document.getElementById('headerKuriTitle').textContent = localizeKuriTitle(data.settings.kuriTitle);
       document.getElementById('heroOrgName').textContent = data.settings.organizationName || 'SKSSF ATHIPPALY UNIT';
     }
     allWinners = data.winners || [];
-    renderLatestWinner(data.latestWinner);
-    renderTable();
+    renderLatestWinner(data.latestWinner, isSilentUpdate);
+    renderTable(isSilentUpdate);
+    if (window.SKAnim) window.SKAnim.refreshScrollReveals();
   }
 
-  function renderLatestWinner(latest) {
+  function renderLatestWinner(latest, isSilentUpdate) {
     const banner = document.getElementById('latestWinnerBanner');
     if (!latest) {
+      if (window.SKAnim && typeof window.SKAnim.stopFallingPetals === 'function') {
+        window.SKAnim.stopFallingPetals(banner);
+      }
       banner.innerHTML =
         '<div style="text-align:center;padding:12px;">' +
           '<span class="badge badge-blue">' + escapeHtml(t('spotlight_update_badge')) + '</span>' +
@@ -124,9 +130,16 @@
           '<strong style="font-size:15px;color:var(--text-main);">' + escapeHtml(latest.drawDateTime) + '</strong>' +
         '</div>' +
       '</div>';
+
+    if (!isSilentUpdate && window.SKAnim) {
+      window.SKAnim.revealPanel(banner);
+    }
+    if (window.SKAnim && typeof window.SKAnim.startFallingPetals === 'function') {
+      window.SKAnim.startFallingPetals(banner, { mode: 'celebration' });
+    }
   }
 
-  function renderTable() {
+  function renderTable(isSilentUpdate) {
     const query = (document.getElementById('winnerSearchInput').value || '').trim().toLowerCase();
     const filtered = allWinners.filter(function (w) {
       if (!query) return true;
@@ -160,6 +173,10 @@
         '<td data-label="' + escapeHtml(t('col_draw_date')) + '">' + escapeHtml(w.drawDateTime) + '</td>' +
       '</tr>';
     }).join('');
+
+    if (!isSilentUpdate && window.SKAnim) {
+      window.SKAnim.staggerChildren(tbody, 'tr');
+    }
   }
 
   function exportWinnersCsv() {

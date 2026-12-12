@@ -11,6 +11,7 @@
   let cachedData = null;
   let lastDataSignature = '';
   let isLoading = false;
+  let hasInitialRendered = false;
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeaderMenu();
@@ -58,7 +59,8 @@
       if (!silent || sig !== lastDataSignature) {
         cachedData = data;
         lastDataSignature = sig;
-        renderAll(data);
+        renderAll(data, Boolean(silent && hasInitialRendered));
+        hasInitialRendered = true;
       }
     } catch (err) {
       if (!silent) {
@@ -74,13 +76,14 @@
     }
   }
 
-  function renderAll(data) {
+  function renderAll(data, isSilentUpdate) {
     renderSettings(data.settings, data.stats);
     renderWinnerSpotlight(data.currentWinner, data.latestWinner, data.stats);
     renderKpis(data.stats);
-    renderCurrentMonthMemberLists(data.currentMonthStatuses, data.settings, data.stats);
-    renderRecentWinners(data.recentWinners, data.latestWinner);
-    renderMonthlyOverview(data.monthlyOverview, data.stats.currentMonth);
+    renderCurrentMonthMemberLists(data.currentMonthStatuses, data.settings, data.stats, isSilentUpdate);
+    renderRecentWinners(data.recentWinners, data.latestWinner, isSilentUpdate);
+    renderMonthlyOverview(data.monthlyOverview, data.stats.currentMonth, isSilentUpdate);
+    if (window.SKAnim) window.SKAnim.refreshScrollReveals();
   }
 
   function formatAmount(amount) {
@@ -92,10 +95,19 @@
     const kuriTitle = localizeKuriTitle(settings.kuriTitle);
     const curMonthLabel = localizeMonthLabel(stats.currentMonthLabel, stats.currentMonth);
 
+    const heroTitleEl = document.getElementById('heroKuriTitle');
+    const normTitle = String(kuriTitle || '').replace(/\s+/g, ' ').trim();
+    const prevTitle = heroTitleEl ? String(heroTitleEl.dataset.skWordsText || heroTitleEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+
     document.getElementById('headerOrgName').textContent = settings.organizationName || 'SKSSF ATHIPPALY UNIT';
     document.getElementById('headerKuriTitle').textContent = kuriTitle;
     document.getElementById('heroOrgName').textContent = settings.organizationName || 'SKSSF ATHIPPALY UNIT';
-    document.getElementById('heroKuriTitle').textContent = kuriTitle;
+    if (heroTitleEl && prevTitle !== normTitle) {
+      heroTitleEl.textContent = kuriTitle;
+      if (window.SKAnim && typeof window.SKAnim.animateWords === 'function') {
+        window.SKAnim.animateWords(heroTitleEl, { baseDelay: 120, stepDelay: 95, force: true });
+      }
+    }
     document.getElementById('heroYearPill').textContent = t('hero_year_prefix') + (settings.kuriYear || '2026-2027');
     document.getElementById('heroAmountPill').textContent = t('hero_amount_prefix') + formatAmount(settings.monthlyAmount || 1000);
     document.getElementById('heroMonthPill').textContent = t('hero_month_prefix') + curMonthLabel;
@@ -158,21 +170,44 @@
       (!isCurrent
         ? '<p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted);text-align:center;">' + escapeHtml(t('spotlight_not_drawn_note', { month: curMonthLabel })) + '</p>'
         : '');
+
+    const spotlightBox = card.querySelector('.spotlight-winner-box');
+    if (spotlightBox && window.SKAnim && typeof window.SKAnim.startFallingPetals === 'function') {
+      window.SKAnim.startFallingPetals(spotlightBox, { mode: isCurrent ? 'celebration' : 'ambient' });
+    }
   }
 
   function renderKpis(stats) {
     const curMonthLabel = localizeMonthLabel(stats.currentMonthLabel, stats.currentMonth);
-    document.getElementById('kpiTotalMembers').textContent = stats.totalMembers;
-    document.getElementById('kpiPaidMembers').textContent = stats.paidCount;
-    document.getElementById('kpiPendingMembers').textContent = stats.pendingCount;
-    document.getElementById('kpiDrawsCompleted').textContent = stats.drawsCompleted + ' / ' + stats.totalMonths;
+    const anim = window.SKAnim;
+    if (anim && typeof anim.animateCounter === 'function') {
+      anim.animateCounter(document.getElementById('kpiTotalMembers'), stats.totalMembers);
+      anim.animateCounter(document.getElementById('kpiPaidMembers'), stats.paidCount);
+      anim.animateCounter(document.getElementById('kpiPendingMembers'), stats.pendingCount);
+      anim.animateCounter(document.getElementById('kpiDrawsCompleted'), stats.drawsCompleted, {
+        suffix: '/' + stats.totalMonths,
+        formatter: function (v) { return Math.round(v) + ' / ' + stats.totalMonths; }
+      });
+    } else {
+      document.getElementById('kpiTotalMembers').textContent = stats.totalMembers;
+      document.getElementById('kpiPaidMembers').textContent = stats.paidCount;
+      document.getElementById('kpiPendingMembers').textContent = stats.pendingCount;
+      document.getElementById('kpiDrawsCompleted').textContent = stats.drawsCompleted + ' / ' + stats.totalMonths;
+    }
     document.getElementById('kpiPaidMonthSub').textContent = t('kpi_paid_sub_suffix', { month: curMonthLabel });
   }
 
-  function renderCurrentMonthMemberLists(statuses, settings, stats) {
+  function renderCurrentMonthMemberLists(statuses, settings, stats, isSilentUpdate) {
     const curMonthLabel = localizeMonthLabel(stats.currentMonthLabel, stats.currentMonth);
     const heading = document.getElementById('currentStatusHeading');
-    heading.textContent = t('current_month_status_title', { month: curMonthLabel });
+    const nextHeading = t('current_month_status_title', { month: curMonthLabel });
+    const prevHeading = String(heading.dataset.skWordsText || heading.textContent || '').replace(/\s+/g, ' ').trim();
+    if (prevHeading !== String(nextHeading || '').replace(/\s+/g, ' ').trim()) {
+      heading.textContent = nextHeading;
+      if (heading.classList.contains('is-visible') && window.SKAnim && typeof window.SKAnim.animateWords === 'function') {
+        window.SKAnim.animateWords(heading, { baseDelay: 40, stepDelay: 70, force: true });
+      }
+    }
 
     const paidListEl = document.getElementById('publicPaidList');
     const pendingListEl = document.getElementById('publicPendingList');
@@ -210,9 +245,14 @@
             '<span class="badge badge-pending">' + escapeHtml(t('badge_pending')) + '</span>' +
           '</div>';
         }).join('');
+
+    if (!isSilentUpdate && window.SKAnim) {
+      window.SKAnim.staggerChildren(paidListEl, '.member-status-item');
+      window.SKAnim.staggerChildren(pendingListEl, '.member-status-item');
+    }
   }
 
-  function renderRecentWinners(winners, latestWinner) {
+  function renderRecentWinners(winners, latestWinner, isSilentUpdate) {
     const tbody = document.getElementById('recentWinnersBody');
     if (!winners || winners.length === 0) {
       tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px;">' + escapeHtml(t('no_draws_yet')) + '</td></tr>';
@@ -230,9 +270,12 @@
         '<td data-label="' + escapeHtml(t('col_draw_date')) + '">' + escapeHtml(w.drawDateTime) + '</td>' +
       '</tr>';
     }).join('');
+    if (!isSilentUpdate && window.SKAnim) {
+      window.SKAnim.staggerChildren(tbody, 'tr');
+    }
   }
 
-  function renderMonthlyOverview(overview, currentMonth) {
+  function renderMonthlyOverview(overview, currentMonth, isSilentUpdate) {
     const tbody = document.getElementById('monthlyOverviewBody');
     if (!overview || overview.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">' + escapeHtml(t('no_data_available')) + '</td></tr>';
@@ -255,13 +298,23 @@
         '<td data-label="' + escapeHtml(t('col_pending')) + '"><span class="badge badge-pending">' + m.pendingCount + ' ' + escapeHtml(t('badge_pending')) + '</span></td>' +
         '<td data-label="' + escapeHtml(t('col_progress')) + '" style="min-width:160px;">' +
           '<div class="progress-cell-wrap">' +
-            '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+            '<div class="progress-track"><div class="progress-fill" data-target-width="' + pct + '%" style="width:' + (!isSilentUpdate ? '0%' : pct + '%') + ';"></div></div>' +
             '<span style="font-size:12px;font-weight:700;">' + pct + '%</span>' +
           '</div>' +
         '</td>' +
         '<td data-label="' + escapeHtml(t('col_draw_status')) + '">' + drawCell + '</td>' +
       '</tr>';
     }).join('');
+
+    if (!isSilentUpdate) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          tbody.querySelectorAll('.progress-fill[data-target-width]').forEach(function (bar) {
+            bar.style.width = bar.getAttribute('data-target-width');
+          });
+        });
+      });
+    }
   }
 
   function renderUnconfiguredPlaceholder() {

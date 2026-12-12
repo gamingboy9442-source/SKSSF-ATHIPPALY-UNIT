@@ -270,7 +270,11 @@
 
   function showAdminWorkspace() {
     document.getElementById('adminLoginSection').classList.add('hidden');
-    document.getElementById('adminAppSection').classList.remove('hidden');
+    const app = document.getElementById('adminAppSection');
+    app.classList.remove('hidden');
+    if (window.SKAnim) {
+      window.SKAnim.revealPanel(app);
+    }
   }
 
   async function handleLoginSubmit(e) {
@@ -395,9 +399,15 @@
     document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
     });
+    let activePanel = null;
     document.querySelectorAll('.admin-tab-panel').forEach(function (panel) {
-      panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName);
+      const match = panel.id === 'tab-' + tabName;
+      panel.classList.toggle('hidden', !match);
+      if (match) activePanel = panel;
     });
+    if (activePanel && window.SKAnim) {
+      window.SKAnim.revealPanel(activePanel);
+    }
 
     if (tabName === 'draw') {
       loadDrawMonthData();
@@ -461,15 +471,28 @@
     if (!k) return;
 
     const curLabel = localizeMonthLabel(k.currentMonthLabel, k.currentMonth);
-    document.getElementById('dashTotalMembers').textContent = k.totalMembers;
-    document.getElementById('dashTotalCollected').textContent = formatINR(k.totalCollectedAmount);
+    const totalMonths = Math.max(1, Number((state.settings && state.settings.totalMonths) || 17));
+    const anim = window.SKAnim;
+    if (anim && typeof anim.animateCounter === 'function') {
+      anim.animateCounter(document.getElementById('dashTotalMembers'), k.totalMembers);
+      anim.animateCounter(document.getElementById('dashTotalCollected'), k.totalCollectedAmount, {
+        formatter: function (v) { return formatINR(Math.round(v)); }
+      });
+      anim.animateCounter(document.getElementById('dashTotalPending'), k.totalPendingCount);
+      anim.animateCounter(document.getElementById('dashDrawsCompleted'), k.drawsCompleted, {
+        suffix: '/' + totalMonths,
+        formatter: function (v) { return Math.round(v) + ' / ' + totalMonths; }
+      });
+    } else {
+      document.getElementById('dashTotalMembers').textContent = k.totalMembers;
+      document.getElementById('dashTotalCollected').textContent = formatINR(k.totalCollectedAmount);
+      document.getElementById('dashTotalPending').textContent = k.totalPendingCount;
+      document.getElementById('dashDrawsCompleted').textContent = k.drawsCompleted + ' / ' + totalMonths;
+    }
     document.getElementById('dashPaidRecordsSub').textContent = t('dash_paid_records', { count: k.totalPaidRecords });
-    document.getElementById('dashTotalPending').textContent = k.totalPendingCount;
     document.getElementById('dashCurrentMonthTitle').textContent = curLabel + ' (Paid / Pending)';
     document.getElementById('dashCurrentMonthStats').textContent = k.currentMonthPaidCount + ' ' + t('badge_paid') + ' / ' + k.currentMonthPendingCount + ' ' + t('badge_pending');
     document.getElementById('dashCurrentMonthAmount').textContent = t('dash_month_stats_sub', { amount: formatINR(k.currentMonthCollectedAmount) });
-    const totalMonths = Math.max(1, Number((state.settings && state.settings.totalMonths) || 17));
-    document.getElementById('dashDrawsCompleted').textContent = k.drawsCompleted + ' / ' + totalMonths;
 
     const recentDrawsBody = document.getElementById('dashRecentDrawsBody');
     const completed = state.drawHistory.filter(function (d) { return d.status === 'COMPLETED'; }).slice(0, 6);
@@ -914,7 +937,8 @@
     poolEl.innerHTML = eligible.length === 0
       ? '<span class="badge badge-pending">' + escapeHtml(t('no_eligible_badge')) + '</span>'
       : eligible.map(function (m) {
-          return '<span class="badge badge-blue">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</span>';
+          const isDrawWinner = completedDraw && completedDraw.winnerMemberId === m.memberId;
+          return '<span class="badge badge-blue' + (isDrawWinner ? ' pool-chip-winner' : '') + '">' + escapeHtml(m.name) + ' (' + escapeHtml(m.memberId) + ')</span>';
         }).join('');
 
     const exclBox = document.getElementById('excludedWinnersBox');
@@ -956,6 +980,9 @@
       });
       startBtn.classList.add('hidden');
       resetBtn.classList.remove('hidden');
+      if (window.SKAnim && typeof window.SKAnim.startFallingPetals === 'function') {
+        window.SKAnim.startFallingPetals(drum, { mode: 'celebration' });
+      }
     } else if (!state.isDrawing) {
       drum.className = 'draw-drum';
       drumLabel.textContent = t('draw_ready_label');
@@ -965,6 +992,9 @@
       startBtn.classList.remove('hidden');
       startBtn.disabled = eligible.length === 0;
       resetBtn.classList.add('hidden');
+      if (window.SKAnim && typeof window.SKAnim.stopFallingPetals === 'function') {
+        window.SKAnim.stopFallingPetals(drum);
+      }
     }
 
     const manualCard = document.getElementById('manualWinnerCard');
@@ -1045,16 +1075,24 @@
 
     state.isDrawing = true;
     const startBtn = document.getElementById('startDrawBtn');
+    const arena = document.getElementById('drawArena');
     const drum = document.getElementById('drawDrum');
     const drumLabel = document.getElementById('drawDrumLabel');
     const drumName = document.getElementById('drawDrumName');
     const drumId = document.getElementById('drawDrumId');
     const meta = document.getElementById('drawCompletedMeta');
+    const chipPulser = (window.SKAnim && typeof window.SKAnim.pulsePoolChips === 'function')
+      ? window.SKAnim.pulsePoolChips(document.getElementById('eligiblePoolList'))
+      : { stop: function () {} };
 
     startBtn.disabled = true;
+    if (arena) arena.classList.add('is-spinning');
     drum.className = 'draw-drum spinning';
     drumLabel.textContent = t('draw_spinning_label');
     meta.textContent = '';
+    if (window.SKAnim && typeof window.SKAnim.startFallingPetals === 'function') {
+      window.SKAnim.startFallingPetals(drum, { mode: 'ambient', restart: true });
+    }
 
     try {
       const result = await window.SKApi.runDraw(state.drawMonth, rule);
@@ -1063,16 +1101,29 @@
 
       await runDrawAnimation(pool, winner, drumName, drumId);
 
+      chipPulser.stop(winner.winnerMemberId);
+      if (arena) arena.classList.remove('is-spinning');
       drum.className = 'draw-drum winner-revealed';
       drumLabel.textContent = t('draw_winner_banner');
       drumName.textContent = winner.winnerName;
       drumId.textContent = 'ID: ' + winner.winnerMemberId;
       meta.innerHTML = escapeHtml(t('draw_date_time_label')) + ': <strong>' + escapeHtml(winner.drawDateTime) + '</strong>';
+      if (window.SKAnim && typeof window.SKAnim.startFallingPetals === 'function') {
+        window.SKAnim.startFallingPetals(drum, { mode: 'celebration', restart: true });
+      }
+      if (window.SKAnim && typeof window.SKAnim.launchConfetti === 'function') {
+        window.SKAnim.launchConfetti(drum);
+      }
 
       showToast(t('draw_winner_toast', { name: winner.winnerName, id: winner.winnerMemberId }), 'success');
       state.isDrawing = false;
       await loadDashboard(state.selectedMonth);
     } catch (err) {
+      chipPulser.stop();
+      if (arena) arena.classList.remove('is-spinning');
+      if (window.SKAnim && typeof window.SKAnim.stopFallingPetals === 'function') {
+        window.SKAnim.stopFallingPetals(drum);
+      }
       state.isDrawing = false;
       drum.className = 'draw-drum';
       showToast(err.message || t('save_error'), 'error');
@@ -1082,22 +1133,56 @@
 
   function runDrawAnimation(pool, winner, nameEl, idEl) {
     return new Promise(function (resolve) {
+      if (window.SKAnim && window.SKAnim.prefersReducedMotion()) {
+        nameEl.textContent = winner.winnerName;
+        idEl.textContent = 'ID: ' + winner.winnerMemberId;
+        resolve();
+        return;
+      }
+
       let step = 0;
-      const totalSteps = 26;
+      let lastIdx = -1;
+      const totalSteps = 36;
+      const finalSuspenseDelays = [360, 450, 560, 700];
+
+      function triggerTickAnim() {
+        nameEl.classList.remove('is-ticking');
+        idEl.classList.remove('is-ticking');
+        void nameEl.offsetWidth;
+        nameEl.classList.add('is-ticking');
+        idEl.classList.add('is-ticking');
+      }
 
       function tick() {
         step++;
         if (step >= totalSteps) {
+          nameEl.classList.remove('is-ticking');
+          idEl.classList.remove('is-ticking');
           nameEl.textContent = winner.winnerName;
           idEl.textContent = 'ID: ' + winner.winnerMemberId;
+          triggerTickAnim();
           resolve();
           return;
         }
-        const pick = pool[Math.floor(Math.random() * pool.length)];
+
+        let pickIdx = Math.floor(Math.random() * pool.length);
+        if (pool.length > 1 && pickIdx === lastIdx) {
+          pickIdx = (pickIdx + 1) % pool.length;
+        }
+        lastIdx = pickIdx;
+        const pick = pool[pickIdx];
         nameEl.textContent = pick.name;
         idEl.textContent = 'ID: ' + pick.memberId;
+        triggerTickAnim();
 
-        const delay = 65 + Math.floor((step / totalSteps) * (step / totalSteps) * 220);
+        const remaining = totalSteps - step;
+        let delay;
+        if (remaining <= finalSuspenseDelays.length) {
+          delay = finalSuspenseDelays[finalSuspenseDelays.length - remaining];
+        } else {
+          const progress = step / (totalSteps - finalSuspenseDelays.length);
+          delay = 55 + Math.floor(Math.pow(progress, 2.15) * 235);
+        }
         setTimeout(tick, delay);
       }
 

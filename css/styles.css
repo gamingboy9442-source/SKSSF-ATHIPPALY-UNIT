@@ -2527,3 +2527,727 @@ html[data-theme="dark"] .toast {
 html[data-theme="dark"] .site-footer {
   background: #060C18;
 }
+
+/* ==========================================================================
+   Professional Animation Layer (Opening, Clicks, Reveals & Lucky Draw)
+   ========================================================================== */
+
+/* Shared Ripple Host & Interactive Micro-Interactions */
+.btn,
+.admin-tab-btn,
+.quick-action-btn,
+.lang-btn,
+.theme-toggle-btn,
+.month-pill,
+.nav-link,
+.mobile-menu-btn,
+.modal-close {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active:not(:disabled),
+.quick-action-btn:active,
+.admin-tab-btn:active,
+.lang-btn:active,
+.theme-toggle-btn:active,
+.month-pill:active,
+.mobile-menu-btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-success:hover:not(:disabled),
+.btn-danger:hover:not(:disabled),
+.btn-hero-white:hover,
+.btn-hero-glass:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(4, 45, 105, 0.2);
+}
+
+.brand-flag-wrap {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.brand-link:hover .brand-flag-wrap {
+  transform: scale(1.06) rotate(-1.5deg);
+  box-shadow: 0 4px 12px rgba(7, 84, 184, 0.22);
+}
+
+.sk-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: rgba(7, 84, 184, 0.22);
+  transform: scale(0);
+  animation: skRippleExpand 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.btn-primary .sk-ripple,
+.btn-success .sk-ripple,
+.btn-danger .sk-ripple,
+.btn-hero-glass .sk-ripple,
+.nav-link.active .sk-ripple,
+.lang-btn.active .sk-ripple,
+.month-pill.active .sk-ripple,
+.admin-tab-btn.active .sk-ripple {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+html[data-theme="dark"] .btn-outline .sk-ripple,
+html[data-theme="dark"] .quick-action-btn .sk-ripple,
+html[data-theme="dark"] .theme-toggle-btn .sk-ripple {
+  background: rgba(147, 197, 253, 0.24);
+}
+
+@keyframes skRippleExpand {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.theme-icon.is-spinning svg {
+  animation: skThemeSpin 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes skThemeSpin {
+  0% { transform: rotate(-90deg) scale(0.75); }
+  65% { transform: rotate(15deg) scale(1.12); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.mobile-drawer.open {
+  animation: skDrawerDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobile-drawer.open .nav-link {
+  animation: skDrawerItem 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--drawer-i, 0) * 35ms);
+}
+
+@keyframes skDrawerDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes skDrawerItem {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Branded Opening Reveal Curtain */
+.sk-opening-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 35%, #095AC4 0%, #042D69 62%, #055E31 100%);
+  color: #FFFFFF;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 0.52s ease, transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sk-opening-curtain.is-leaving {
+  opacity: 0;
+  transform: translateY(-16px) scale(1.015);
+  pointer-events: none;
+}
+
+.sk-opening-ribbon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #0754B8 0%, #0754B8 34%, #FFFFFF 34%, #FFFFFF 66%, #07853F 66%, #07853F 100%);
+}
+
+.sk-opening-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 400px;
+  animation: skOpeningCardIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.sk-opening-bismillah {
+  font-size: 14px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #E0F2FE;
+}
+
+.sk-opening-emblem {
+  width: 96px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  animation: skEmblemPop 0.52s cubic-bezier(0.175, 0.885, 0.32, 1.275) backwards;
+}
+
+.sk-opening-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sk-opening-org {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.sk-opening-sub {
+  font-size: 14px;
+  font-weight: 600;
+  color: #DDF2FF;
+}
+
+.sk-opening-loader {
+  width: 148px;
+  height: 3.5px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.sk-opening-loader span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #93C5FD, #FFFFFF, #6EE7B7);
+  transform-origin: left;
+  animation: skOpeningBar 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes skOpeningCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes skEmblemPop {
+  from { opacity: 0; transform: scale(0.75) rotate(-4deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes skOpeningBar {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(1); }
+}
+
+/* Hero Ambient Motion & Entrance Choreography */
+.hero-pattern {
+  animation: skPatternDrift 32s ease-in-out infinite alternate;
+}
+
+@keyframes skPatternDrift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-16px, -10px, 0) scale(1.04); }
+}
+
+.hero-flag-badge {
+  animation: skFlagFloat 4.6s ease-in-out infinite;
+}
+
+@keyframes skFlagFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+body.sk-hero-ready .brand-org {
+  animation: skHeadingFade 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s backwards;
+}
+
+body.sk-hero-ready .brand-title {
+  animation: skHeadingFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.18s backwards;
+}
+
+body.sk-hero-ready .hero-bismillah {
+  animation: skHeroSlideUp 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.12s backwards;
+}
+
+body.sk-hero-ready .hero-org-row {
+  animation: skHeroSlideUp 0.64s cubic-bezier(0.16, 1, 0.3, 1) 0.22s backwards;
+}
+
+body.sk-hero-ready .hero-title {
+  animation: skHeroTitleReveal 0.76s cubic-bezier(0.16, 1, 0.3, 1) 0.32s backwards;
+}
+
+body.sk-hero-ready .hero-subtitle {
+  animation: skHeroSlideUp 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.44s backwards;
+}
+
+body.sk-hero-ready .hero-actions {
+  animation: skHeroSlideUp 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.54s backwards;
+}
+
+body.sk-hero-ready .hero-meta-pills {
+  animation: skHeroSlideUp 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.64s backwards;
+}
+
+body.sk-hero-ready .hero-pill:nth-child(1) {
+  animation: skPillPop 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.68s backwards;
+}
+
+body.sk-hero-ready .hero-pill:nth-child(2) {
+  animation: skPillPop 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.78s backwards;
+}
+
+body.sk-hero-ready .hero-pill:nth-child(3) {
+  animation: skPillPop 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.88s backwards;
+}
+
+body.sk-hero-ready .winner-spotlight {
+  animation: skHeroCardIn 0.74s cubic-bezier(0.16, 1, 0.3, 1) 0.38s backwards;
+}
+
+body.sk-hero-ready .admin-login-banner h1 {
+  animation: skHeroTitleReveal 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.16s backwards;
+}
+
+@keyframes skHeroTitleReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 24px rgba(255, 255, 255, 0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: -0.01em;
+    text-shadow: 0 2px 12px rgba(4, 45, 105, 0.18);
+  }
+}
+
+@keyframes skHeadingFade {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes skPillPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes skHeroSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes skHeroCardIn {
+  from { opacity: 0; transform: translateY(22px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Scroll Reveals, Heading Typography Reveals & Tab Transitions */
+.sk-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.sk-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.section-title.sk-reveal {
+  transform: translateX(-14px);
+}
+
+.section-title.sk-reveal.is-visible {
+  transform: translateX(0);
+}
+
+.section-title::before {
+  transform-origin: top center;
+}
+
+.section-title.sk-reveal::before {
+  transform: scaleY(0);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+}
+
+.section-title.sk-reveal.is-visible::before {
+  transform: scaleY(1);
+}
+
+.section-subtitle.sk-reveal {
+  transform: translateY(10px);
+}
+
+.section-subtitle.sk-reveal.is-visible {
+  transform: translateY(0);
+  transition: opacity 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+              transform 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+}
+
+.card-title.sk-reveal {
+  transform: translateY(8px);
+}
+
+.card-title.sk-reveal.is-visible {
+  transform: translateY(0);
+  transition: opacity 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.12s,
+              transform 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.12s;
+}
+
+.sk-text-swap {
+  animation: skTextSwap 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes skTextSwap {
+  0% { opacity: 0.15; transform: translateY(8px); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* Script-Safe Word-by-Word Kinetic Typography & Heading Shimmers */
+.sk-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0.16em 0.03em;
+  margin: -0.16em -0.03em;
+}
+
+.sk-word-inner {
+  display: inline-block;
+  animation: skWordSlideUp 0.72s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.hero-subtitle .sk-word-inner {
+  animation-duration: 0.58s;
+}
+
+.section-title .sk-word-inner {
+  animation-duration: 0.66s;
+}
+
+@keyframes skWordSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(108%);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.sk-opening-org {
+  background: linear-gradient(95deg, #FFFFFF 0%, #DDF2FF 35%, #6EE7B7 50%, #FDE68A 62%, #FFFFFF 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: skHeadingShimmer 4.5s ease-in-out infinite;
+}
+
+.hero-org-name {
+  background: linear-gradient(95deg, #DDF2FF 0%, #FFFFFF 38%, #A7F3D0 52%, #FFFFFF 66%, #DDF2FF 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: skHeadingShimmer 6s ease-in-out infinite;
+}
+
+.hero-bismillah {
+  animation: skBismillahGlow 4.8s ease-in-out infinite;
+}
+
+@keyframes skBismillahGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.12);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(167, 243, 208, 0.24);
+    text-shadow: 0 0 14px rgba(255, 255, 255, 0.38);
+  }
+}
+
+.hero-title {
+  text-shadow: 0 4px 18px rgba(4, 45, 105, 0.28);
+}
+
+.draw-drum.winner-revealed .draw-drum-name,
+.spotlight-winner-box .spotlight-name,
+.latest-winner-card h2 {
+  padding: 0.1em 0.04em;
+  background: linear-gradient(100deg, var(--sk-blue-deep) 0%, var(--sk-blue) 35%, var(--sk-green) 50%, var(--sk-blue-deep) 68%, var(--sk-blue-deep) 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: skHeadingShimmer 5.2s ease-in-out infinite, skWinnerNameGlow 3s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] .draw-drum.winner-revealed .draw-drum-name,
+html[data-theme="dark"] .spotlight-winner-box .spotlight-name,
+html[data-theme="dark"] .latest-winner-card h2 {
+  background: linear-gradient(100deg, #E2E8F0 0%, #93C5FD 35%, #6EE7B7 50%, #FDE68A 62%, #E2E8F0 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+@keyframes skHeadingShimmer {
+  0% { background-position: 100% 50%; }
+  50% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+@keyframes skWinnerNameGlow {
+  0% { filter: drop-shadow(0 2px 6px rgba(7, 84, 184, 0.1)); }
+  100% { filter: drop-shadow(0 4px 14px rgba(7, 133, 63, 0.25)); }
+}
+
+/* Falling Flower Petals Layer inside Lucky Draw Name & Winner Cards */
+.draw-drum,
+.spotlight-winner-box,
+.latest-winner-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.has-falling-petals > *:not(.sk-petals-canvas) {
+  position: relative;
+  z-index: 2;
+}
+
+.sk-petals-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sk-panel-enter {
+  animation: skTabPanelIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes skTabPanelIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sk-stagger-in {
+  animation: skStaggerRow 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes skStaggerRow {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sk-kpi-pop {
+  animation: skKpiPop 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes skKpiPop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.spotlight-trophy {
+  animation: skTrophyPulse 3s ease-in-out infinite;
+}
+
+@keyframes skTrophyPulse {
+  0%, 100% { box-shadow: 0 6px 16px rgba(7, 133, 63, 0.28); transform: translateY(0); }
+  50% { box-shadow: 0 10px 24px rgba(7, 133, 63, 0.42); transform: translateY(-2px); }
+}
+
+/* Enhanced Lucky Draw Arena Theatrics */
+.draw-arena::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(7, 84, 184, 0.11) 60deg,
+    transparent 120deg,
+    rgba(7, 133, 63, 0.13) 200deg,
+    transparent 260deg,
+    rgba(245, 158, 11, 0.12) 320deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.draw-arena.is-spinning::before {
+  opacity: 1;
+  animation: skArenaAuraSpin 2.2s linear infinite;
+}
+
+.draw-arena > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes skArenaAuraSpin {
+  to { transform: rotate(360deg); }
+}
+
+.draw-drum.spinning {
+  border-color: var(--sk-green);
+  box-shadow: 0 0 0 8px rgba(7, 133, 63, 0.12), var(--shadow-lg);
+}
+
+.draw-drum-name.is-ticking {
+  animation: skDrawNameTick 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.draw-drum-id.is-ticking {
+  animation: skDrawIdTick 0.14s ease-out;
+}
+
+@keyframes skDrawNameTick {
+  0% { opacity: 0.35; transform: translateY(10px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes skDrawIdTick {
+  0% { opacity: 0.45; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.draw-drum.winner-revealed {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--sk-green);
+  box-shadow: 0 14px 36px rgba(7, 133, 63, 0.25), 0 0 0 4px rgba(245, 158, 11, 0.22);
+  animation: skWinnerTriumph 0.62s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.draw-drum.winner-revealed::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.48) 50%, transparent 100%);
+  pointer-events: none;
+  animation: skSheenSweep 1.1s ease 0.15s 1;
+}
+
+html[data-theme="dark"] .draw-drum.winner-revealed::after {
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.12) 50%, transparent 100%);
+}
+
+@keyframes skWinnerTriumph {
+  0% { opacity: 0.7; transform: scale(0.88); }
+  55% { opacity: 1; transform: scale(1.045); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes skSheenSweep {
+  to { left: 150%; }
+}
+
+.badge.pool-chip-flash {
+  background: var(--sk-blue) !important;
+  color: #FFFFFF !important;
+  border-color: var(--sk-blue-dark) !important;
+  transform: scale(1.1) translateY(-2px);
+  box-shadow: 0 6px 14px rgba(7, 84, 184, 0.32);
+  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.badge.pool-chip-winner {
+  background: var(--sk-green) !important;
+  color: #FFFFFF !important;
+  border-color: var(--sk-gold-bright) !important;
+  transform: scale(1.06);
+  box-shadow: 0 4px 14px rgba(7, 133, 63, 0.35);
+}
+
+.sk-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1200;
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-pattern,
+  .hero-flag-badge,
+  .spotlight-trophy,
+  .draw-arena.is-spinning::before,
+  .draw-drum.spinning,
+  .draw-drum.winner-revealed,
+  .draw-drum.winner-revealed::after,
+  .sk-opening-curtain,
+  .sk-panel-enter,
+  .sk-stagger-in,
+  .sk-kpi-pop,
+  .sk-ripple {
+    animation: none !important;
+  }
+  .sk-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .section-title.sk-reveal::before {
+    transform: scaleY(1) !important;
+  }
+  .sk-text-swap,
+  .sk-word-inner,
+  .sk-opening-org,
+  .hero-org-name,
+  .hero-bismillah,
+  .winner-revealed .draw-drum-name,
+  .spotlight-name,
+  .latest-winner-card h2 {
+    animation: none !important;
+  }
+  .sk-opening-org,
+  .hero-org-name,
+  .draw-drum.winner-revealed .draw-drum-name,
+  .spotlight-winner-box .spotlight-name,
+  .latest-winner-card h2 {
+    background: none !important;
+    color: inherit !important;
+  }
+  .sk-confetti-canvas,
+  .sk-petals-canvas,
+  .sk-opening-curtain {
+    display: none !important;
+  }
+}
