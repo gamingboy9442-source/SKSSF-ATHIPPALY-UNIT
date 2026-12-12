@@ -7,7 +7,7 @@
 
   function hasAccess() {
     if (!window.SKApi) return false;
-    return Boolean(window.SKApi.getMemberToken() || window.SKApi.getToken());
+    return Boolean(window.SKApi.getMemberToken());
   }
 
   function buildGateOverlay() {
@@ -75,9 +75,27 @@
     });
   }
 
+  function addHeaderLogoutBtn() {
+    if (!window.SKApi || !window.SKApi.getMemberToken()) return;
+    const controls = document.querySelector('.header-controls');
+    if (!controls || document.getElementById('memberGateLogoutBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'memberGateLogoutBtn';
+    btn.className = 'btn btn-outline btn-sm';
+    btn.textContent = 'Logout';
+    btn.addEventListener('click', async function () {
+      await window.SKApi.memberLogout();
+      window.location.reload();
+    });
+    controls.insertBefore(btn, controls.firstChild);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     if (!hasAccess()) {
       buildGateOverlay();
+    } else {
+      addHeaderLogoutBtn();
     }
   });
 })();
