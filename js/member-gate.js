@@ -46,8 +46,7 @@
             '</div>' +
             '<button type="submit" id="gateLoginBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">സൈറ്റിൽ പ്രവേശിക്കുക (Enter Site)</button>' +
           '</form>' +
-          '<p class="form-hint" style="margin:14px 0 6px;text-align:center;">നിലവിലുള്ള അംഗങ്ങൾക്ക് മാത്രം പ്രവേശനം.</p>' +
-          '<div style="text-align:center;"><a href="admin.html" style="font-size:12.5px;font-weight:700;">Admin Login</a></div>' +
+          '<p class="form-hint" style="margin:14px 0 0;text-align:center;">നിലവിലുള്ള അംഗങ്ങൾക്ക് മാത്രം പ്രവേശനം.</p>' +
         '</div>' +
       '</div>';
 

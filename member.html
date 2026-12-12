@@ -47,7 +47,6 @@
         <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
         <a href="winners.html" class="nav-link" data-i18n="nav_winners">Winners History</a>
         <a href="member.html" class="nav-link active">അംഗം ലോഗിൻ / Member</a>
-        <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin">Admin</a>
       </nav>
 
       <div class="header-controls">
@@ -84,7 +83,6 @@
       <a href="index.html" class="nav-link" data-i18n="nav_home">Home</a>
       <a href="winners.html" class="nav-link" data-i18n="nav_winners">Winners History</a>
       <a href="member.html" class="nav-link active">അംഗം ലോഗിൻ / Member</a>
-      <a href="admin.html" class="nav-link nav-admin" data-i18n="nav_admin_login">Admin Login</a>
     </div>
   </header>
 
@@ -185,13 +183,13 @@
                 </div>
               </div>
 
-              <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--border-light);border-radius:var(--radius-md);background:var(--bg-subtle);">
-                <div style="text-align:center;">
+              <div class="upi-pay-box">
+                <div class="upi-qr-wrap">
                   <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" style="border-radius:10px;background:#fff;padding:6px;border:1px solid var(--border-light);margin:0 auto;">
                   <div class="form-hint" style="margin-top:6px;">Scan with any UPI App</div>
                 </div>
-                <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
-                  <a id="upiPayGeneric" href="#" class="btn btn-success">Pay with Default App</a>
+                <div class="upi-btn-wrap">
+                  <a id="upiPayGeneric" href="#" class="btn btn-success" style="width:100%;">Pay with Default App</a>
                 </div>
               </div>
             </div>
@@ -268,7 +266,6 @@
       <div class="footer-links">
         <a href="index.html" style="color:#DDF2FF;" data-i18n="nav_home">Home</a>
         <a href="winners.html" style="color:#DDF2FF;" data-i18n="nav_winners">Winners History</a>
-        <a href="admin.html" style="color:#DDF2FF;" data-i18n="nav_admin_panel">Admin Panel</a>
       </div>
     </div>
   </footer>

@@ -2528,6 +2528,53 @@ html[data-theme="dark"] .site-footer {
   background: #060C18;
 }
 
+/* Mobile-Friendly UPI Payment Box & Hero Action Alignment */
+.upi-pay-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.upi-qr-wrap {
+  text-align: center;
+}
+
+.upi-btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .upi-pay-box {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .upi-btn-wrap {
+    flex: 1;
+    min-width: 200px;
+  }
+}
+
+@media (max-width: 639px) {
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
    Professional Animation Layer (Opening, Clicks, Reveals & Lucky Draw)
    ========================================================================== */
