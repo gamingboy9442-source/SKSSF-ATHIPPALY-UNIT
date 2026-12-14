@@ -141,6 +141,7 @@
       state.qrTimer = null;
     }
 
+    const monthNum = document.getElementById('upiMonthSelect').value || state.data.summary.currentMonth;
     const paidBox = document.getElementById('upiPaidBox');
     const unpaidBox = document.getElementById('upiUnpaidBox');
     const selectedPay = (state.data.payments || []).find(function (p) {
@@ -162,7 +163,6 @@
     if (unpaidBox) unpaidBox.classList.remove('hidden');
 
     const amount = Number(set.monthlyAmount || 1000);
-    const monthNum = document.getElementById('upiMonthSelect').value || state.data.summary.currentMonth;
     const note = 'SKSSF Kuri M' + monthNum + ' - ' + m.name + ' (' + m.memberId + ')';
 
     document.getElementById('upiAmountLabel').textContent = formatINR(amount);
