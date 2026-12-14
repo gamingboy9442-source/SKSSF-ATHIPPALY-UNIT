@@ -185,7 +185,14 @@
 
               <div class="upi-pay-box">
                 <div class="upi-qr-wrap">
-                  <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" style="border-radius:10px;background:#fff;padding:6px;border:1px solid var(--border-light);margin:0 auto;">
+                  <div class="upi-qr-stage" id="upiQrStage">
+                    <div class="upi-qr-loader" id="upiQrLoader" aria-hidden="true">
+                      <div class="upi-qr-scanline"></div>
+                      <div class="spinner"></div>
+                      <span>Generating QR...</span>
+                    </div>
+                    <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" class="upi-qr-img">
+                  </div>
                   <div class="form-hint" style="margin-top:6px;">Scan with any UPI App</div>
                 </div>
                 <div class="upi-btn-wrap">

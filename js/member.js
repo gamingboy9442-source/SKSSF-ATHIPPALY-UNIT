@@ -9,7 +9,8 @@
 
   const state = {
     data: null,
-    congratsShown: false
+    congratsShown: false,
+    qrTimer: null
   };
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -153,7 +154,29 @@
     document.getElementById('upiPayGeneric').href = genericUri;
 
     const qrImg = document.getElementById('upiQrImage');
-    qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(genericUri);
+    const qrStage = document.getElementById('upiQrStage');
+    const qrLoader = document.getElementById('upiQrLoader');
+    const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(genericUri);
+
+    if (state.qrTimer) {
+      clearTimeout(state.qrTimer);
+      state.qrTimer = null;
+    }
+
+    if (qrStage && qrLoader) {
+      qrStage.classList.remove('is-ready');
+      qrStage.classList.add('is-loading');
+      qrLoader.classList.remove('hidden');
+      qrImg.src = qrUrl;
+      state.qrTimer = setTimeout(function () {
+        qrStage.classList.remove('is-loading');
+        qrStage.classList.add('is-ready');
+        qrLoader.classList.add('hidden');
+        state.qrTimer = null;
+      }, 3000);
+    } else {
+      qrImg.src = qrUrl;
+    }
   }
 
   function renderPaymentsTable(payments) {
