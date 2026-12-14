@@ -475,7 +475,7 @@
     const anim = window.SKAnim;
     if (anim && typeof anim.animateCounter === 'function') {
       anim.animateCounter(document.getElementById('dashTotalMembers'), k.totalMembers);
-      anim.animateCounter(document.getElementById('dashTotalCollected'), k.totalCollectedAmount, {
+      anim.animateCounter(document.getElementById('dashTotalCollected'), k.currentMonthCollectedAmount, {
         formatter: function (v) { return formatINR(Math.round(v)); }
       });
       anim.animateCounter(document.getElementById('dashTotalPending'), k.totalPendingCount);
@@ -485,11 +485,11 @@
       });
     } else {
       document.getElementById('dashTotalMembers').textContent = k.totalMembers;
-      document.getElementById('dashTotalCollected').textContent = formatINR(k.totalCollectedAmount);
+      document.getElementById('dashTotalCollected').textContent = formatINR(k.currentMonthCollectedAmount);
       document.getElementById('dashTotalPending').textContent = k.totalPendingCount;
       document.getElementById('dashDrawsCompleted').textContent = k.drawsCompleted + ' / ' + totalMonths;
     }
-    document.getElementById('dashPaidRecordsSub').textContent = t('dash_paid_records', { count: k.totalPaidRecords });
+    document.getElementById('dashPaidRecordsSub').textContent = curLabel + ' • ' + t('dash_paid_records', { count: k.currentMonthPaidCount });
     document.getElementById('dashCurrentMonthTitle').textContent = curLabel + ' (Paid / Pending)';
     document.getElementById('dashCurrentMonthStats').textContent = k.currentMonthPaidCount + ' ' + t('badge_paid') + ' / ' + k.currentMonthPendingCount + ' ' + t('badge_pending');
     document.getElementById('dashCurrentMonthAmount').textContent = t('dash_month_stats_sub', { amount: formatINR(k.currentMonthCollectedAmount) });

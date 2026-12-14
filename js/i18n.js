@@ -156,7 +156,7 @@
 
       dash_total_members: 'Total Members',
       dash_total_members_sub: 'Total Registered',
-      dash_total_collected: 'Total Collected',
+      dash_total_collected: 'Collected This Month',
       dash_paid_records: '{count} payments',
       dash_pending_payments: 'Pending Payments',
       dash_pending_sub: 'Up to current month',
@@ -504,7 +504,7 @@
 
       dash_total_members: 'ആകെ അംഗങ്ങൾ',
       dash_total_members_sub: 'ആകെ രജിസ്റ്റർ ചെയ്തവർ',
-      dash_total_collected: 'ആകെ ലഭിച്ച തുക',
+      dash_total_collected: 'ഈ മാസം ലഭിച്ച തുക',
       dash_paid_records: '{count} പേയ്മെന്റുകൾ',
       dash_pending_payments: 'ബാക്കിയുള്ള അടവുകൾ',
       dash_pending_sub: 'നടപ്പ് മാസം വരെയുള്ളത്',
@@ -852,7 +852,7 @@
 
       dash_total_members: 'மொத்த உறுப்பினர்கள்',
       dash_total_members_sub: 'மொத்த பதிவுகள்',
-      dash_total_collected: 'மொத்த வசூல்',
+      dash_total_collected: 'இந்த மாதம் வசூலான தொகை',
       dash_paid_records: '{count} கட்டணங்கள்',
       dash_pending_payments: 'நிலுவைத் தொகைகள்',
       dash_pending_sub: 'நடப்பு மாதம் வரை',
