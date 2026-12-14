@@ -176,27 +176,36 @@
                 </div>
               </div>
 
-              <div class="alert alert-info" style="margin:4px 0;">
+              <div id="upiPaidBox" class="alert alert-success hidden" style="margin:6px 0;justify-content:center;text-align:center;padding:18px;">
                 <div>
-                  <strong>തുക: <span id="upiAmountLabel">₹3,000</span></strong><br>
-                  <span style="font-size:12.5px;">Note: <code id="upiNotePreview">-</code></span>
+                  <strong style="font-size:17px;">You have paid ✓</strong><br>
+                  <span id="upiPaidDetails" style="font-size:13px;">ഈ മാസത്തെ പെയ്‌മെന്റ് പൂർത്തിയായിരിക്കുന്നു.</span>
                 </div>
               </div>
 
-              <div class="upi-pay-box">
-                <div class="upi-qr-wrap">
-                  <div class="upi-qr-stage" id="upiQrStage">
-                    <div class="upi-qr-loader" id="upiQrLoader" aria-hidden="true">
-                      <div class="upi-qr-scanline"></div>
-                      <div class="spinner"></div>
-                      <span>Generating QR...</span>
-                    </div>
-                    <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" class="upi-qr-img">
+              <div id="upiUnpaidBox">
+                <div class="alert alert-info" style="margin:4px 0 12px;">
+                  <div>
+                    <strong>തുക: <span id="upiAmountLabel">₹3,000</span></strong><br>
+                    <span style="font-size:12.5px;">Note: <code id="upiNotePreview">-</code></span>
                   </div>
-                  <div class="form-hint" style="margin-top:6px;">Scan with any UPI App</div>
                 </div>
-                <div class="upi-btn-wrap">
-                  <a id="upiPayGeneric" href="#" class="btn btn-success" style="width:100%;">Pay with Default App</a>
+
+                <div class="upi-pay-box">
+                  <div class="upi-qr-wrap">
+                    <div class="upi-qr-stage" id="upiQrStage">
+                      <div class="upi-qr-loader" id="upiQrLoader" aria-hidden="true">
+                        <div class="upi-qr-scanline"></div>
+                        <div class="spinner"></div>
+                        <span>Generating QR...</span>
+                      </div>
+                      <img id="upiQrImage" alt="UPI QR Code" width="150" height="150" class="upi-qr-img">
+                    </div>
+                    <div class="form-hint" style="margin-top:6px;">Scan with any UPI App</div>
+                  </div>
+                  <div class="upi-btn-wrap">
+                    <a id="upiPayGeneric" href="#" class="btn btn-success" style="width:100%;">Pay with Default App</a>
+                  </div>
                 </div>
               </div>
             </div>

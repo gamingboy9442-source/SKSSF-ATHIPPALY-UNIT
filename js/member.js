@@ -136,6 +136,31 @@
     const monthGroup = document.getElementById('upiMonthGroup');
     if (monthGroup) monthGroup.classList.remove('hidden');
 
+    if (state.qrTimer) {
+      clearTimeout(state.qrTimer);
+      state.qrTimer = null;
+    }
+
+    const paidBox = document.getElementById('upiPaidBox');
+    const unpaidBox = document.getElementById('upiUnpaidBox');
+    const selectedPay = (state.data.payments || []).find(function (p) {
+      return Number(p.monthNumber) === Number(monthNum);
+    });
+
+    if (selectedPay && selectedPay.status === 'PAID') {
+      if (paidBox) paidBox.classList.remove('hidden');
+      if (unpaidBox) unpaidBox.classList.add('hidden');
+      const detailsEl = document.getElementById('upiPaidDetails');
+      if (detailsEl) {
+        detailsEl.textContent = selectedPay.monthLabel + ' • ' + formatINR(selectedPay.amount) +
+          (selectedPay.paymentDate ? (' (' + selectedPay.paymentDate + ')') : '');
+      }
+      return;
+    }
+
+    if (paidBox) paidBox.classList.add('hidden');
+    if (unpaidBox) unpaidBox.classList.remove('hidden');
+
     const amount = Number(set.monthlyAmount || 1000);
     const monthNum = document.getElementById('upiMonthSelect').value || state.data.summary.currentMonth;
     const note = 'SKSSF Kuri M' + monthNum + ' - ' + m.name + ' (' + m.memberId + ')';
